@@ -1,6 +1,13 @@
 import { W, H, N, stages, coast } from './maps.js';
 import { neighbors, safe, routeTo } from './rules.js';
 import { positionAt } from './animation.js';
+import {
+  paintPixelGround,
+  makeGrid,
+  drawPixelActors,
+  drawPixelCloseup,
+  makeCloseupBackground,
+} from './pixel-field.js';
 const pad = (n) => String(n).padStart(2, '0');
 const rng = (seed) => () => {
   seed |= 0;
@@ -69,7 +76,22 @@ export function createRenderer(canvas, map, close) {
   terrain.width = 1000;
   terrain.height = 720;
   const tc = terrain.getContext('2d');
-  function buildTerrain(field) {
+  let activeArt, grid, closeupBackground;
+  function buildTerrain(field, art) {
+    activeArt = art && art.id === stages[field.index].art ? art : null;
+    canvas.classList.toggle('pixel-art', Boolean(activeArt));
+    close.classList.toggle('pixel-art', Boolean(activeArt));
+    ctx.imageSmoothingEnabled = cc.imageSmoothingEnabled = !activeArt;
+    if (activeArt) {
+      paintPixelGround(tc, art.images, rng(field.seed), proj);
+      grid ??= makeGrid(terrain.width, terrain.height, proj);
+      closeupBackground ??= makeCloseupBackground(art.images);
+      return;
+    }
+    buildLegacyTerrain(field);
+  }
+
+  function buildLegacyTerrain(field) {
     const c = tc,
       r = rng(field.seed),
       s = stages[field.index];
@@ -254,6 +276,7 @@ export function createRenderer(canvas, map, close) {
     if (!field) return;
     const busy = Boolean(animation);
     ctx.drawImage(terrain, 0, 0);
+    if (activeArt) ctx.drawImage(grid, 0, 0);
     const t = field.tiles;
     for (let i = 0; i < N; i++) {
       let a = t[i],
@@ -264,10 +287,14 @@ export function createRenderer(canvas, map, close) {
           ellipse(ctx, p.x, p.y, 2.2, 2.2, '#b9cfa2');
         } else {
           poly(ctx, tilePoly(i, 0.035), '#9d554e4a', '#b37968a0', 1.4);
-          ellipse(ctx, p.x, p.y + 2, 15, 7, '#292a22a0');
-          ellipse(ctx, p.x, p.y + 1, 9, 4, '#151c17');
-          line(ctx, p.x - 5, p.y - 5, p.x + 5, p.y + 5, '#c49a82', 1.5);
-          line(ctx, p.x + 5, p.y - 5, p.x - 5, p.y + 5, '#c49a82', 1.5);
+          if (activeArt) {
+            ctx.drawImage(activeArt.images.crater, 9, 9, 46, 46, p.x - 15, p.y - 10, 30, 20);
+          } else {
+            ellipse(ctx, p.x, p.y + 2, 15, 7, '#292a22a0');
+            ellipse(ctx, p.x, p.y + 1, 9, 4, '#151c17');
+            line(ctx, p.x - 5, p.y - 5, p.x + 5, p.y + 5, '#c49a82', 1.5);
+            line(ctx, p.x + 5, p.y - 5, p.x - 5, p.y + 5, '#c49a82', 1.5);
+          }
           if (a.losses > 1) {
             ctx.fillStyle = '#e5b39c';
             ctx.font = '10px monospace';
@@ -309,6 +336,44 @@ export function createRenderer(canvas, map, close) {
         ctx.setLineDash([]);
       }
     }
+    if (activeArt)
+      drawPixelActors(ctx, activeArt, campaign.queue.length, animation, now, speed, proj);
+    else drawLegacyActors(campaign, animation, now, speed);
+    for (let e of effects) {
+      let a = (now - e.start) / 950,
+        p = proj((e.i % W) + 0.5, Math.floor(e.i / W) + 0.5);
+      if (a < 0.14)
+        ellipse(
+          ctx,
+          p.x,
+          p.y,
+          22 * (1 + a),
+          12,
+          '#f2d4a0' +
+            Math.floor((1 - a * 6) * 220)
+              .toString(16)
+              .padStart(2, '0'),
+        );
+      for (let k = 0; k < 7; k++) {
+        let angle = k * 2.4;
+        ellipse(
+          ctx,
+          p.x + Math.cos(angle) * a * 30,
+          p.y - 15 - a * 30 + Math.sin(angle) * a * 15,
+          9 + a * 14,
+          7 + a * 9,
+          `rgba(96,94,76,${(1 - a) * 0.25})`,
+        );
+      }
+    }
+    let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
+    vig.addColorStop(0, '#0000');
+    vig.addColorStop(1, '#0b100b65');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, 1000, 720);
+  }
+
+  function drawLegacyActors(campaign, animation, now, speed) {
     // Waiting people are individualized silhouettes, not a numerical life bar.
     let count = Math.min(
       campaign.queue.length -
@@ -345,38 +410,6 @@ export function createRenderer(canvas, map, close) {
         drawFigure(ctx, g, true, 0, 0.82 + gp.y * 0.035);
       }
     }
-    for (let e of effects) {
-      let a = (now - e.start) / 950,
-        p = proj((e.i % W) + 0.5, Math.floor(e.i / W) + 0.5);
-      if (a < 0.14)
-        ellipse(
-          ctx,
-          p.x,
-          p.y,
-          22 * (1 + a),
-          12,
-          '#f2d4a0' +
-            Math.floor((1 - a * 6) * 220)
-              .toString(16)
-              .padStart(2, '0'),
-        );
-      for (let k = 0; k < 7; k++) {
-        let angle = k * 2.4;
-        ellipse(
-          ctx,
-          p.x + Math.cos(angle) * a * 30,
-          p.y - 15 - a * 30 + Math.sin(angle) * a * 15,
-          9 + a * 14,
-          7 + a * 9,
-          `rgba(96,94,76,${(1 - a) * 0.25})`,
-        );
-      }
-    }
-    let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
-    vig.addColorStop(0, '#0000');
-    vig.addColorStop(1, '#0b100b65');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, 1000, 720);
   }
 
   // A close view of the two figures. Vector animation, no external art or graphic injury.
@@ -481,6 +514,31 @@ export function createRenderer(canvas, map, close) {
       loss = a?.phase === 'loss',
       ret = a?.phase === 'return',
       phase = now / (speed === 1 ? 125 : 80);
+    if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation, now, speed);
+    else drawLegacyCloseup(c, now, speed, walking, ret, loss, phase);
+    if (loss) {
+      c.fillStyle = '#111a16aa';
+      c.fillRect(0, 0, 540, 210);
+      c.fillStyle = '#c2ad97';
+      c.textAlign = 'center';
+      c.font = '12px sans-serif';
+      c.fillText('기록 중단', 270, 115);
+    }
+    let v = c.createRadialGradient(270, 110, 95, 270, 110, 300);
+    v.addColorStop(0, '#0000');
+    v.addColorStop(1, '#10161099');
+    c.fillStyle = v;
+    c.fillRect(0, 0, 540, 210);
+    return loss
+      ? '현장 기록 / 신호 끊김'
+      : walking
+        ? ret
+          ? '현장 기록 / 귀환'
+          : '현장 기록 / 이동'
+        : '현장 기록 / 대기';
+  }
+
+  function drawLegacyCloseup(c, now, speed, walking, ret, loss, phase) {
     let g = c.createLinearGradient(0, 0, 0, 210);
     g.addColorStop(0, '#566053');
     g.addColorStop(0.6, '#404c3d');
@@ -510,26 +568,6 @@ export function createRenderer(canvas, map, close) {
     }
     if (!loss) drawSideFigure(c, ret ? 192 : 335, 186, false, phase, walking, ret);
     drawSideFigure(c, ret ? 335 : 192, 186, true, phase + 0.7, walking, ret);
-    if (loss) {
-      c.fillStyle = '#111a16aa';
-      c.fillRect(0, 0, 540, 210);
-      c.fillStyle = '#c2ad97';
-      c.textAlign = 'center';
-      c.font = '12px sans-serif';
-      c.fillText('기록 중단', 270, 115);
-    }
-    let v = c.createRadialGradient(270, 110, 95, 270, 110, 300);
-    v.addColorStop(0, '#0000');
-    v.addColorStop(1, '#10161099');
-    c.fillStyle = v;
-    c.fillRect(0, 0, 540, 210);
-    return loss
-      ? '현장 기록 / 신호 끊김'
-      : walking
-        ? ret
-          ? '현장 기록 / 귀환'
-          : '현장 기록 / 이동'
-        : '현장 기록 / 대기';
   }
 
   // A fictional continent drawn as a weathered campaign atlas.

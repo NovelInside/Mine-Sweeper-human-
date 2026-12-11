@@ -1,6 +1,6 @@
 # Backlog
 
-Status: DEV-01 merged. MAP-01 implemented and tested for the first field, pending review. Other tasks are pending.
+Status: DEV-01 and MAP-01 merged. ART-02 integrated and browser-tested on the first field, pending visual review.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
