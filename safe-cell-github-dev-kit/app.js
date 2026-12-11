@@ -6,9 +6,11 @@ import { startMovement, advanceMovement } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
 import { loadFieldArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
-import { toggleSound, playSound } from './src/audio.js';
+import { GameAudio } from './src/audio.js';
 
-const scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1, effects: [] };
+const audio = new GameAudio();
+
+const scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1 };
 let inBattle = false;
 const renderer = createRenderer(
   ...['field', 'worldCanvas', 'closeup'].map((id) => document.getElementById(id)),
@@ -17,7 +19,8 @@ let borderArt;
 loadFieldArt(stages[0].art)
   .then((art) => {
     borderArt = art;
-    if (inBattle && stages[scene.field.index].art === art.id) renderer.buildTerrain(scene.field, art);
+    if (inBattle && stages[scene.field.index].art === art.id)
+      renderer.buildTerrain(scene.field, art);
   })
   .catch((error) =>
     console.warn('First-field artwork unavailable; using procedural graphics.', error),
@@ -32,7 +35,7 @@ const ui = createUI({
   setHover: (index) => {
     scene.hover = index;
   },
-  toggleAudio: toggleSound,
+  audio,
   changeSpeed: () => {
     scene.speed = scene.speed === 4 ? 1 : scene.speed * 2;
     return scene.speed;
@@ -46,7 +49,6 @@ function reset() {
     campaign: createCampaign(),
     field: null,
     animation: null,
-    effects: [],
     hover: -1,
   });
   ui.hideModal();
@@ -56,6 +58,7 @@ function reset() {
 function showWorld() {
   if (scene.animation) return;
   inBattle = false;
+  audio.setScene(scene.campaign.ended ? null : 'world');
   ui.showWorld(scene.campaign);
   renderer.drawWorld(scene.campaign);
 }
@@ -65,6 +68,7 @@ function enterStage(index) {
   const field = openField(scene.campaign, index);
   if (!field) return;
   inBattle = true;
+  audio.setScene('field');
   scene.field = field;
   scene.hover = -1;
   ui.showBattle(index);
@@ -74,7 +78,7 @@ function enterStage(index) {
 }
 
 function refreshBattle() {
-  ui.refreshBattle(scene.field, scene.campaign, Boolean(scene.animation));
+  ui.refreshBattle(scene.field, scene.campaign, scene.animation);
 }
 
 function record(text, kind = '') {
@@ -85,12 +89,13 @@ function record(text, kind = '') {
 }
 
 function endCampaign(reason) {
+  audio.setScene(null);
   scene.campaign.ended = true;
   ui.ending(scene.campaign, reason);
 }
 
 function canCommand() {
-  return scene.field && !scene.animation && !scene.campaign.ended && !scene.field.done;
+  return inBattle && scene.field && !scene.animation && !scene.campaign.ended && !scene.field.done;
 }
 
 function addFlag(index) {
@@ -112,6 +117,7 @@ function click(index) {
 function dispatch(index, path) {
   if (!canCommand()) return;
   scene.animation = startMovement(path, performance.now(), scene.speed);
+  scene.animation.person = scene.campaign.queue[0];
   scene.field.commands++;
   scene.campaign.commands++;
   const cell =
@@ -119,28 +125,30 @@ function dispatch(index, path) {
     '-' +
     String(Math.floor(index / W) + 1).padStart(2, '0');
   record(`${scene.campaign.queue[0].name}에게 이동을 명령했습니다. (${cell})`);
-  playSound('step');
+  audio.playEffect('step');
 }
 
-function arrive(movement, now) {
+function arrive(movement) {
   const { campaign, field } = scene;
   movement.phase = revealTile(field.tiles[movement.target]);
-  movement.start = now;
+  movement.elapsed = 0;
   if (movement.phase === 'loss') {
     const p = recordLoss(campaign, field);
-    scene.effects.push({ i: movement.target, start: now });
-    playSound('loss');
+    audio.setScene(null);
     record(`${p.name}, ${p.age}세. 사망. 해당 칸은 여전히 위험합니다.`, 'loss');
   } else {
     record(`${campaign.queue[0].name} 생존. 해당 칸의 안전을 확인했습니다.`, 'good');
-    playSound('safe');
+    audio.playEffect('safe');
   }
 }
 
 function finishMovement(phase) {
   scene.animation = null;
   refreshBattle();
-  if (phase === 'loss' && !scene.campaign.queue.length) endCampaign('exhausted');
+  if (phase === 'escortReturn') {
+    if (!scene.campaign.queue.length) return endCampaign('exhausted');
+    audio.setScene('field');
+  }
   if (phase === 'win') {
     if (completeField(scene.campaign, scene.field)) endCampaign('complete');
     else ui.cleared(scene.field, scene.campaign);
@@ -151,13 +159,14 @@ function tick(now) {
   if (inBattle) {
     const movement = scene.animation;
     if (movement) {
-      const event = advanceMovement(movement, now, scene.speed);
-      if (event === 'arrived') arrive(movement, now);
+      const event = advanceMovement(movement, now);
+      if (event === 'arrived') arrive(movement);
       if (event === 'finished') finishMovement(movement.phase);
     }
-    scene.effects = scene.effects.filter((effect) => now - effect.start < 950);
-    renderer.drawField(now, scene);
-    ui.setCameraLabel(renderer.drawCloseup(now, scene.animation, scene.speed));
+    if (!scene.field.done && !scene.campaign.ended) {
+      renderer.drawField(now, scene);
+      ui.setCameraLabel(renderer.drawCloseup(now, scene.animation));
+    }
   }
   requestAnimationFrame(tick);
 }

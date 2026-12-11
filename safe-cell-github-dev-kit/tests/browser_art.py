@@ -3,6 +3,7 @@ import argparse
 import shutil
 from pathlib import Path
 
+from game_frames import advance, finish, install
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -19,7 +20,7 @@ def compare_layouts(page):
       canvas.height = 720;
       const renderer = createRenderer(canvas, canvas.cloneNode(), canvas.cloneNode());
       const field = {index: 0, seed: 42, tiles: createBoard(stages[0])};
-      const scene = {campaign: {queue: []}, field, speed: 1, hover: -1, effects: []};
+      const scene = {campaign: {queue: []}, field, speed: 1, hover: -1};
       function pixels(pack) {
         renderer.buildTerrain(field, pack);
         renderer.drawField(0, scene);
@@ -58,18 +59,17 @@ def play(page, url, captures):
         return draw.call(this, image, ...args);
       };
     """)
-    page.clock.install()
+    install(page)
     page.goto(url, wait_until="networkidle")
     standalone = page.url.endswith("/standalone.html")
     if standalone:
         page.context.set_offline(True)
     else:
         compare_layouts(page)
-    page.clock.pause_at(page.evaluate("Date.now() + 5000"))
     page.locator(".stage:enabled").click()
     field = page.locator("#field")
     expect(page.locator("#field.pixel-art")).to_be_visible()
-    page.clock.fast_forward(32)
+    advance(page, 32)
 
     def capture(name):
         if captures:
@@ -86,20 +86,19 @@ def play(page, url, captures):
     capture("southern-border")
     for row in (9, 8):
         step(row)
-        page.clock.fast_forward(5000)
-        page.clock.fast_forward(5000)
+        finish(page)
         expect(page.locator("#message")).to_contain_text("생존")
 
     step(7)
-    page.clock.fast_forward(700)
+    advance(page, 1400)
     frames = []
     for _ in range(7):
-        page.clock.fast_forward(140)
+        advance(page, 140)
         poses = page.evaluate("[...walkSheets.values()]")
         assert len(poses) == 2, "Both walking sheets must render on the field"
         prisoner, escort = poses
         assert prisoner["footY"] < escort["footY"], "The escort must trail the prisoner going north"
-        assert prisoner["frame"] == escort["frame"]
+        assert escort["frame"] == (prisoner["frame"] + 1) % 6
         frames.append(prisoner["frame"])
     assert sorted(frames[:6]) == list(range(6)) and frames[-1] == frames[0], frames
     assert all(b == (a + 1) % 6 for a, b in zip(frames, frames[1:])), frames
