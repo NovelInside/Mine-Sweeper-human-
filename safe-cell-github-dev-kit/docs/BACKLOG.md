@@ -1,6 +1,6 @@
 # Backlog
 
-Status: ANIM-01 and AUD-01 implemented. Audio files and listening review are scheduled for AUD-02.
+Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and documented. Creator listening review is pending.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
