@@ -19,10 +19,10 @@ function seededRandom(seed) {
   };
 }
 
-test('the five v0.2 fields start hidden with their original dimensions and densities', () => {
+test('the four procedural fields keep their original dimensions and densities', () => {
   assert.deepEqual([W, H], [12, 10]);
   const random = seededRandom(42);
-  const counts = stages.map((stage) => {
+  const counts = stages.slice(1).map((stage) => {
     const tiles = createBoard(stage, random);
     assert.equal(tiles.length, N);
     assert.ok(
@@ -31,11 +31,11 @@ test('the five v0.2 fields start hidden with their original dimensions and densi
     assert.ok(hasRoute(tiles.map((t) => t.kind)));
     return tiles.filter((t) => t.kind === 'bomb').length;
   });
-  assert.deepEqual(counts, [28, 36, 39, 43, 46]);
+  assert.deepEqual(counts, [36, 39, 43, 46]);
 });
 
 test('an impassable shuffle uses the existing fallback column', () => {
-  const tiles = createBoard(stages[0], () => 0.999999);
+  const tiles = createBoard(stages[1], () => 0.999999);
   for (let row = 0; row < H; row++) assert.equal(tiles[row * W + 5].kind, 'valid');
   assert.equal(tiles[N - 1].kind, 'bomb');
 });

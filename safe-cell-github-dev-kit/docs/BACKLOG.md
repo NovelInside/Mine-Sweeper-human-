@@ -1,6 +1,6 @@
 # Backlog
 
-Status: DEV-01 implemented and tested against the v0.2 baseline, pending review. Other tasks are pending.
+Status: DEV-01 merged. MAP-01 implemented and tested for the first field, pending review. Other tasks are pending.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
