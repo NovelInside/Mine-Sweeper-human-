@@ -1,0 +1,39 @@
+{
+  "status": "mountain scene only; capital scene not provided",
+  "scenes": [
+    {
+      "stage_id": 2,
+      "name": "내륙 산악지대",
+      "file": "backgrounds/02_mountain.png",
+      "width": 1536,
+      "height": 1024,
+      "columns": 7,
+      "rows": 6,
+      "grid_quad": [
+        [
+          0.32,
+          0.3
+        ],
+        [
+          0.68,
+          0.3
+        ],
+        [
+          0.8,
+          0.77
+        ],
+        [
+          0.2,
+          0.77
+        ]
+      ],
+      "order": [
+        "NW",
+        "NE",
+        "SE",
+        "SW"
+      ],
+      "assembly_y": 0.86
+    }
+  ]
+}
