@@ -2,8 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stages } from '../src/maps.js';
 import {
-  createBoard,
-  hasRoute,
   neighbors,
   planMove,
   revealTile,
@@ -24,8 +22,13 @@ function seededRandom(seed) {
   };
 }
 
-test('all five fields have the approved dimensions', () => {
-  assert.deepEqual(stages.map(s => [s.width, s.height]), [[5,5],[7,6],[8,8],[10,9],[12,10]]);
+test('the campaign contains the three approved fields in south-to-north order', () => {
+  assert.deepEqual(stages.map(s => [s.name, s.width, s.height]), [
+    ['남부 국경', 5, 5],
+    ['내륙 산악지대', 7, 6],
+    ['수도 방어선', 8, 8],
+  ]);
+  assert.ok(stages.every((stage, i) => i === 0 || stage.y < stages[i - 1].y));
 });
 
 test('one prisoner changes direction, revisits safety and cannot skip or wrap cells', () => {
@@ -69,20 +72,36 @@ test('a flag blocks orders and a known hazard remains lethal on repeat', () => {
   );
 });
 
-test('the active field survives a map visit and reinforcements unlock in sequence', () => {
+test('survivors retain their identities and order as new prisoners join behind them', () => {
   const campaign = createCampaign();
   const random = seededRandom(24);
-  assert.equal(openField(campaign, 1), null);
+  const memorial = [];
+  const totals = [34, 50, 50];
   assert.deepEqual(campaign.queue[0], { id: 1, name: '레온 렌', age: 32 });
-  const totals = [34, 50, 70, 94, 94];
   for (const [index, total] of totals.entries()) {
+    assert.equal(openField(campaign, index + 1, random), null);
     const field = openField(campaign, index, random);
     assert.equal(openField(campaign, index, random), field);
-    assert.equal(completeField(campaign, field), index === 4);
-    assert.equal(campaign.queue.length, total);
+    const [casualty, ...survivors] = campaign.queue.map(person => ({ ...person }));
+    assert.deepEqual(recordLoss(campaign, field), casualty);
+    assert.deepEqual(field.dead, [casualty]);
+    memorial.push({ ...casualty, stage: index });
+
+    const serial = campaign.serial;
+    assert.equal(completeField(campaign, field), index === 2);
+    assert.equal(campaign.serial, total);
+    assert.deepEqual(campaign.queue.slice(0, survivors.length), survivors);
+    assert.deepEqual(
+      campaign.queue.slice(survivors.length).map(person => person.id),
+      Array.from({ length: total - serial }, (_, i) => serial + i + 1),
+    );
+    assert.deepEqual(campaign.dead, memorial);
+    assert.ok(memorial.every(dead => !campaign.queue.some(person => person.id === dead.id)));
     assert.equal(openField(campaign, index), null);
   }
-  assert.equal(campaign.completed, 5);
+  assert.equal(campaign.completed, 3);
+  assert.equal(campaign.queue.length, 47);
+  assert.equal(openField(campaign, 3), null);
 });
 
 function nextMovementEvent(movement) {

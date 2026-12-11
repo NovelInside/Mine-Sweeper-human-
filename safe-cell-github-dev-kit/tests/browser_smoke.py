@@ -44,6 +44,7 @@ def play(page, url, captures):
         page.mouse.click(box["x"] + x * box["width"] / 1000,
                          box["y"] + (93 + y * 49) * box["height"] / 720, button=button)
 
+    expect(find(".stage b")).to_have_text(["남부 국경", "내륙 산악지대", "수도 방어선"])
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
     capture("worldCanvas", "world")
@@ -58,7 +59,9 @@ def play(page, url, captures):
     find("#audio").click()
     expect(find("#audio")).to_have_attribute("aria-pressed", "true")
     assert page.evaluate("playedTones") == []
-    for stage, (width, height) in enumerate([(5,5),(7,6),(8,8),(10,9),(12,10)]):
+    previous_prisoner = None
+    fields = [(5, 5), (7, 6), (8, 8)]
+    for stage, (width, height) in enumerate(fields):
         if stage == 0:
             box = find("#worldCanvas").bounding_box()
             page.mouse.click(box["x"] + 466 / 1000 * box["width"],
@@ -101,14 +104,19 @@ def play(page, url, captures):
             find("#repeat").click()
             finish(page)
             expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("2")
+        if previous_prisoner is not None:
+            expect(find("#prisoner")).to_have_text(previous_prisoner, use_inner_text=True)
+        if stage == 1:
+            tile(2, 5)
+            finish(page)
+            expect(find("#prisoner")).to_contain_text("0004")
+            expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("1")
         expect(find("#battleStats .stat").last.locator("b")).to_have_text("?")
         expect(find("#field")).to_have_attribute("aria-label", f"{width}열 {height}행 가상 지뢰밭")
         paths = [
             [(2, 4), (2, 3), (2, 2), (2, 1), (1, 1), (2, 1), (3, 1), (3, 0)],
             [(3, 5), (3, 4), (2, 4), (1, 4), (1, 3), (0, 3), (0, 2), (0, 1), (0, 0)],
             [(4, 7), (4, 6), (5, 6), (5, 5), (6, 5), (6, 4), (7, 4), (7, 3), (7, 2), (7, 1), (7, 0)],
-            [(5, 8), (5, 7), (6, 7), (7, 7), (7, 6), (7, 5), (8, 5), (8, 4), (8, 3), (7, 3), (7, 2), (6, 2), (6, 1), (5, 1), (5, 0)],
-            [(6, 9), (6, 8), (7, 8), (7, 7), (7, 6), (7, 5), (7, 4), (6, 4), (6, 3), (6, 2), (5, 2), (5, 1), (4, 1), (4, 0)],
         ]
         visited = set()
         for col, row in paths[stage]:
@@ -119,12 +127,17 @@ def play(page, url, captures):
             expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(len(visited)))
             if stage == 0:
                 expect(find("#prisoner")).to_contain_text("0003")
-        if stage < 4:
+        previous_prisoner = find("#prisoner").inner_text()
+        if stage < len(fields) - 1:
             expect(find("#modal h2")).to_have_text("전장 확보")
             find("#continue").click()
     expect(find("#modal h2")).to_have_text("작전 성공")
-    expect(find("#modal .stats")).to_contain_text("94")
-    expect(find(".memorial")).to_contain_text("남부 접경지")
+    expect(find("#modal p").first).to_contain_text("수도 방어선")
+    expect(find("#modal .stat b")).to_have_text(["3 / 3", "50", "3", "47"])
+    memorial = find(".memorial").inner_text().splitlines()
+    assert len(memorial) == 3, memorial
+    assert all(line.endswith("남부 국경") for line in memorial[:2]), memorial
+    assert memorial[2].endswith("내륙 산악지대"), memorial
     find("#review").click()
     expect(find(".stage:enabled")).to_have_count(0)
     find("#restart").click()
@@ -175,4 +188,4 @@ if __name__ == "__main__":
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)
         browser.close()
-    print("PASS: five fields, controls, markers, repeat losses, progression, endings and reset")
+    print("PASS: three fields, survivor and memorial continuity, controls, markers, repeat losses, progression, endings and reset")

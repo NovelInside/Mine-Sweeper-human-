@@ -12,7 +12,7 @@ canvas.pixel-art{image-rendering:pixelated}
 <div class="channel"><label for="ambience">환경음</label><output for="ambience"></output><input type="range" id="ambience" min="0" max="100"></div>
 <div class="channel"><label for="sfx">효과음</label><output for="sfx"></output><input type="range" id="sfx" min="0" max="100"></div>
 <p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button></fieldset></details><button id="restart" class="quiet">새 캠페인</button></div></header>
-<main id="world" class="view"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1>전선 지도</h1><p>남부 집결지에서 적국의 중심부까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1000" height="650" aria-label="가상의 전선 지도"></canvas><div class="maplegend"><span class="dot green"></span> 점령 완료 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
+<main id="world" class="view"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1>전선 지도</h1><p>인접한 두 가상 국가의 작전 지역. 남쪽 육상 국경에서 적국 수도 방어선까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1000" height="650" aria-label="두 가상 국가의 육상 국경과 적국 수도 방어선을 표시한 작전 지역 지도"></canvas><div class="maplegend"><span class="dot green"></span> 전장 확보 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
 <main id="battle" class="view hidden"><section class="field-panel"><div class="sectionhead"><div><span class="eyebrow" id="battleCode">FIELD / 01</span><h1 id="battleTitle">남부 전선</h1><p id="battleDesc"></p></div><div class="field-actions"><button id="speed" class="quiet">속도 1×</button><button id="back" class="quiet">전선 지도</button></div></div><div class="fieldwrap"><canvas id="field" width="1000" height="720" aria-label="가상 지뢰밭"></canvas><div id="fieldBanner" class="fieldbanner"></div></div><div class="fieldfoot"><span><i class="dot green"></i> 확인된 안전 칸</span><span><i class="dot amber"></i> 이동 가능</span><span><i class="dot red"></i> 지뢰밭 (영구 위험)</span><span><i class="dot gray"></i> 미확인</span><span class="right">클릭: 이동 명령 · 우클릭: 표시</span></div></section><aside class="side"><span class="eyebrow">FIELD COMMAND / ACTIVE</span><h2>작전 지휘부</h2><div class="stats" id="battleStats"></div><div class="rule"></div><div class="eyebrow">NEXT IN LINE</div><div id="prisoner" class="person"></div><div class="closeup"><canvas id="closeup" width="540" height="210" aria-label="포로와 군인의 이동 장면"></canvas><span id="cameraLabel">현장 기록 / 대기</span></div><div id="message" class="message" role="status"></div><div class="rule"></div><div class="loghead"><span class="eyebrow">FIELD RECORD</span><span id="logCount" class="muted small"></span></div><div id="log" class="log" aria-live="polite"></div><div class="rule"></div><div class="muted small">목표: 남쪽에서 북쪽까지 이어지는 안전한 길을 발견하십시오. 지뢰 총량은 알려져 있지 않으며 위험 구역은 사라지지 않습니다.</div><button id="quitBattle" class="danger quiet wide">작전 중단</button></aside></main>
 <footer><span>FICTIONAL WAR ARCHIVE / SAFE CELL</span><span>사람은 수단이 아니다.</span></footer></div>
 <div id="modal" class="overlay hidden" role="dialog" aria-modal="true"><section class="modalbox" id="modalContent"></section></div><script>
@@ -38,9 +38,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
   // src/maps/southern-border.js
   var southernBorder = {
-    name: "남부 접경지",
-    region: "01 / 버려진 농경지",
-    desc: "끊어진 국경선 너머의 첫 전장.",
+    name: "남부 국경",
+    region: "01 / 육상 국경",
+    desc: "남쪽 육상 국경에서 출발합니다. 안전한 칸에 도착하면 같은 포로가 다음 명령을 기다립니다.",
     theme: "grass",
     art: "southernBorder",
     reinforce: 12,
@@ -61,10 +61,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   var stages = [
     southernBorder,
     {
-      name: "회색 평원",
-      region: "02 / 황폐한 평원",
-      desc: "무너진 마을과 황폐해진 경작지.",
-      theme: "dust",
+      name: "내륙 산악지대",
+      region: "02 / 적국 내륙",
+      desc: "국경을 넘어 적국 내륙의 산악 통로로 들어갑니다.",
+      theme: "rock",
       width: 7,
       height: 6,
       layout: [
@@ -80,9 +80,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       y: 417
     },
     {
-      name: "검은 삼림",
-      region: "03 / 잿빛 숲",
-      desc: "숲이 있던 자리에 남은 길.",
+      name: "수도 방어선",
+      region: "03 / 수도 외곽",
+      desc: "적국 수도 외곽의 마지막 방어선입니다.",
       theme: "forest",
       width: 8,
       height: 8,
@@ -96,89 +96,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         "......##",
         "####.###"
       ],
-      reinforce: 20,
+      reinforce: 0,
       x: 427,
       y: 321
-    },
-    {
-      name: "붉은 고개",
-      region: "04 / 산악 전선",
-      desc: "바위와 잿더미로 뒤덮인 통로.",
-      theme: "rock",
-      width: 10,
-      height: 9,
-      layout: [
-        "#####.####",
-        "####...#..",
-        "###..#..#.",
-        "##.##.#...",
-        "#..##..#.#",
-        ".#...#...#",
-        "..##.##.#.",
-        "#.........",
-        "#####.####"
-      ],
-      reinforce: 24,
-      x: 604,
-      y: 224
-    },
-    {
-      name: "중심부",
-      region: "05 / 수도 외곽",
-      desc: "작전의 마지막 목적지. 그 이후에는 무엇이 남는가.",
-      theme: "city",
-      width: 12,
-      height: 10,
-      layout: [
-        "####.#######",
-        "......###.#.",
-        "#####..#..#.",
-        ".....#.#.##.",
-        ".#.#.....#..",
-        "#.#.###.#..#",
-        "..#.....#.#.",
-        ".#.####...#.",
-        "........#...",
-        "######.#####"
-      ],
-      reinforce: 0,
-      x: 478,
-      y: 116
     }
-  ];
-  var coast = [
-    [307, 25],
-    [380, 42],
-    [425, 24],
-    [487, 53],
-    [560, 25],
-    [634, 48],
-    [680, 91],
-    [744, 103],
-    [769, 158],
-    [737, 211],
-    [772, 264],
-    [727, 317],
-    [753, 365],
-    [701, 418],
-    [690, 475],
-    [633, 508],
-    [611, 561],
-    [539, 596],
-    [489, 567],
-    [432, 610],
-    [372, 580],
-    [342, 523],
-    [287, 495],
-    [302, 439],
-    [259, 398],
-    [281, 341],
-    [226, 304],
-    [253, 250],
-    [220, 204],
-    [264, 161],
-    [252, 104],
-    [289, 77]
   ];
 
   // src/rules.js
@@ -1046,36 +967,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     function drawWorld(campaign) {
       const c = mc, r = rng(9024);
-      let g = c.createLinearGradient(0, 0, 1e3, 650);
-      g.addColorStop(0, "#263d39");
-      g.addColorStop(1, "#132923");
-      c.fillStyle = g;
+      c.fillStyle = "#525d45";
       c.fillRect(0, 0, 1e3, 650);
       for (let x = 0; x < 1e3; x += 50) line(c, x, 0, x, 650, "#6f8e7c12");
       for (let y = 0; y < 650; y += 50) line(c, 0, y, 1e3, y, "#6f8e7c12");
-      let p = coast.map(([x, y]) => ({ x, y }));
-      poly(c, p, "#525d45", "#95a083", 2);
-      c.save();
-      c.beginPath();
-      p.forEach((a, i) => i ? c.lineTo(a.x, a.y) : c.moveTo(a.x, a.y));
-      c.closePath();
-      c.clip();
       for (let z = 0; z < 5; z++) {
         let yy = 60 + z * 114, pts = [
-          { x: 160, y: yy - 125 },
-          { x: 850, y: yy - 125 }
+          { x: 0, y: yy - 125 },
+          { x: 1e3, y: yy - 125 }
         ];
-        for (let x = 850; x >= 150; x -= 45)
+        for (let x = 1e3; x >= 0; x -= 50)
           pts.push({ x, y: yy + 55 + Math.sin(x * 0.023 + z) * 25 + r() * 15 });
         poly(c, pts, ["#6a6750", "#545d46", "#62654b", "#505a44", "#62684e"][z], "#a0a48948");
       }
       for (let k = 0; k < 9500; k++) {
-        let x = 200 + r() * 600, y = r() * 650;
+        let x = r() * 1e3, y = r() * 650;
         c.fillStyle = r() < 0.5 ? "#0e1b1630" : "#d1c9a31b";
         c.fillRect(x, y, 1 + r() * 2, 1 + r() * 2);
       }
       for (let k = 0; k < 92; k++) {
-        let x = 250 + r() * 500, y = 45 + r() * 550;
+        let x = 20 + r() * 960, y = 45 + r() * 550;
         if (r() < 0.62) {
           let h = 4 + r() * 13;
           poly(
@@ -1105,44 +1016,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       c.strokeStyle = "#8ca39780";
       c.lineWidth = 2;
       c.stroke();
-      c.restore();
-      poly(
-        c,
-        [
-          { x: 112, y: 141 },
-          { x: 154, y: 116 },
-          { x: 179, y: 166 },
-          { x: 146, y: 210 },
-          { x: 105, y: 194 }
-        ],
-        "#4c604b",
-        "#82947b"
-      );
-      poly(
-        c,
-        [
-          { x: 813, y: 390 },
-          { x: 860, y: 362 },
-          { x: 891, y: 410 },
-          { x: 855, y: 447 },
-          { x: 815, y: 438 }
-        ],
-        "#4c604b",
-        "#82947b"
-      );
-      c.fillStyle = "#a0b7a280";
-      c.font = "italic 15px Georgia";
+      const borderY = stages[0].y;
+      c.setLineDash([8, 6]);
+      line(c, 0, borderY, 1e3, borderY, "#d3c798aa", 1.4);
+      c.setLineDash([]);
       c.textAlign = "center";
-      c.fillText("W E S T E R N   S E A", 135, 330);
-      c.fillText("E A S T E R N   S E A", 850, 305);
       c.font = "10px monospace";
       c.fillStyle = "#b9bea28c";
-      c.fillText("SOUTHERN TERRITORY", 477, 571);
-      c.fillText("NORTHERN TERRITORY", 489, 68);
+      c.fillText("ALLIED COUNTRY", 477, 571);
+      c.fillText("OPPOSING COUNTRY", 489, 271);
+      c.fillText("LAND BORDER", 866, borderY - 10);
       c.textAlign = "left";
       c.fillStyle = "#9aac94";
       c.font = "10px monospace";
-      c.fillText("ARCHIVE / FICTIONAL GEOGRAPHY", 22, 28);
+      c.fillText("ARCHIVE / REGIONAL THEATER", 22, 28);
       c.fillText("MAP NO. 001", 22, 43);
       line(c, 912, 100, 912, 43, "#adb5a0", 1.2);
       poly(
@@ -1297,7 +1184,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const s = stages[field.index];
       showModal(
         `<span class="eyebrow">SECTOR CLEARED / ${pad2(field.index + 1)}</span><h2>전장 확보</h2><p>북쪽 경계로 이어지는 길이 확인되었습니다.
-다음 전장을 위해 포로 ${s.reinforce}명이 추가 배정되었습니다.</p><div class="stats">${stat("이번 전장 사망", field.dead.length, true)}${stat("누적 사망", campaign.dead.length, true)}${stat("대기 인원", campaign.queue.length)}${stat("확보한 전장", campaign.completed + " / " + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`
+생존 포로가 다음 전장에 합류합니다. 새 포로 ${s.reinforce}명은 생존자 명단 뒤에 배정됩니다.</p><div class="stats">${stat("이번 전장 사망", field.dead.length, true)}${stat("누적 사망", campaign.dead.length, true)}${stat("대기 인원", campaign.queue.length)}${stat("확보한 전장", campaign.completed + " / " + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`
       );
       $("continue").onclick = () => {
         hideModal();
@@ -1307,7 +1194,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function ending(campaign, reason) {
       const complete = reason === "complete", exhausted = reason === "exhausted";
       showModal(
-        `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? "작전 성공" : exhausted ? "작전 실패" : "작전 중단"}</h2><p>${complete ? "적국의 중심부에 도달했습니다.\n작전 보고서에는 성공이라고 기록됩니다." : exhausted ? "더 이상 내보낼 사람이 없습니다." : "더 이상 이동 명령을 내리지 않았습니다."}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 투입 가능 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${complete ? "당신이 확보한 것은 무엇입니까?" : "살아 있는 사람은 아직 숫자가 아닙니다."}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join("<br>") : "기록된 사망자 없음"}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`
+        `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? "작전 성공" : exhausted ? "작전 실패" : "작전 중단"}</h2><p>${complete ? "적국의 수도 방어선을 통과했습니다.\n작전 보고서에는 성공이라고 기록됩니다." : exhausted ? "더 이상 내보낼 사람이 없습니다." : "더 이상 이동 명령을 내리지 않았습니다."}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 투입 가능 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${complete ? "당신이 확보한 것은 무엇입니까?" : "살아 있는 사람은 아직 숫자가 아닙니다."}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join("<br>") : "기록된 사망자 없음"}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`
       );
       $("review").onclick = () => {
         hideModal();

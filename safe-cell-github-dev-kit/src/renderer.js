@@ -1,4 +1,4 @@
-import { stages, coast } from './maps.js';
+import { stages } from './maps.js';
 import { routeTo } from './rules.js';
 import { actorPositions, restingPose, prisonerAbsent, isWalking } from './animation.js';
 import {
@@ -529,42 +529,32 @@ export function createRenderer(canvas, map, close) {
     drawSideFigure(c, 192, 186, true, phase + 0.7, walking, ret);
   }
 
-  // A fictional continent drawn as a weathered campaign atlas.
+  // Existing atlas styling for the land corridor shown on the campaign map.
   function drawWorld(campaign) {
     const c = mc,
       r = rng(9024);
-    let g = c.createLinearGradient(0, 0, 1000, 650);
-    g.addColorStop(0, '#263d39');
-    g.addColorStop(1, '#132923');
-    c.fillStyle = g;
+    c.fillStyle = '#525d45';
     c.fillRect(0, 0, 1000, 650);
     for (let x = 0; x < 1000; x += 50) line(c, x, 0, x, 650, '#6f8e7c12');
     for (let y = 0; y < 650; y += 50) line(c, 0, y, 1000, y, '#6f8e7c12');
-    let p = coast.map(([x, y]) => ({ x, y }));
-    poly(c, p, '#525d45', '#95a083', 2);
-    c.save();
-    c.beginPath();
-    p.forEach((a, i) => (i ? c.lineTo(a.x, a.y) : c.moveTo(a.x, a.y)));
-    c.closePath();
-    c.clip();
     for (let z = 0; z < 5; z++) {
       let yy = 60 + z * 114,
         pts = [
-          { x: 160, y: yy - 125 },
-          { x: 850, y: yy - 125 },
+          { x: 0, y: yy - 125 },
+          { x: 1000, y: yy - 125 },
         ];
-      for (let x = 850; x >= 150; x -= 45)
+      for (let x = 1000; x >= 0; x -= 50)
         pts.push({ x, y: yy + 55 + Math.sin(x * 0.023 + z) * 25 + r() * 15 });
       poly(c, pts, ['#6a6750', '#545d46', '#62654b', '#505a44', '#62684e'][z], '#a0a48948');
     }
     for (let k = 0; k < 9500; k++) {
-      let x = 200 + r() * 600,
+      let x = r() * 1000,
         y = r() * 650;
       c.fillStyle = r() < 0.5 ? '#0e1b1630' : '#d1c9a31b';
       c.fillRect(x, y, 1 + r() * 2, 1 + r() * 2);
     }
     for (let k = 0; k < 92; k++) {
-      let x = 250 + r() * 500,
+      let x = 20 + r() * 960,
         y = 45 + r() * 550;
       if (r() < 0.62) {
         let h = 4 + r() * 13;
@@ -595,44 +585,20 @@ export function createRenderer(canvas, map, close) {
     c.strokeStyle = '#8ca39780';
     c.lineWidth = 2;
     c.stroke();
-    c.restore();
-    poly(
-      c,
-      [
-        { x: 112, y: 141 },
-        { x: 154, y: 116 },
-        { x: 179, y: 166 },
-        { x: 146, y: 210 },
-        { x: 105, y: 194 },
-      ],
-      '#4c604b',
-      '#82947b',
-    );
-    poly(
-      c,
-      [
-        { x: 813, y: 390 },
-        { x: 860, y: 362 },
-        { x: 891, y: 410 },
-        { x: 855, y: 447 },
-        { x: 815, y: 438 },
-      ],
-      '#4c604b',
-      '#82947b',
-    );
-    c.fillStyle = '#a0b7a280';
-    c.font = 'italic 15px Georgia';
+    const borderY = stages[0].y;
+    c.setLineDash([8, 6]);
+    line(c, 0, borderY, 1000, borderY, '#d3c798aa', 1.4);
+    c.setLineDash([]);
     c.textAlign = 'center';
-    c.fillText('W E S T E R N   S E A', 135, 330);
-    c.fillText('E A S T E R N   S E A', 850, 305);
     c.font = '10px monospace';
     c.fillStyle = '#b9bea28c';
-    c.fillText('SOUTHERN TERRITORY', 477, 571);
-    c.fillText('NORTHERN TERRITORY', 489, 68);
+    c.fillText('ALLIED COUNTRY', 477, 571);
+    c.fillText('OPPOSING COUNTRY', 489, 271);
+    c.fillText('LAND BORDER', 866, borderY - 10);
     c.textAlign = 'left';
     c.fillStyle = '#9aac94';
     c.font = '10px monospace';
-    c.fillText('ARCHIVE / FICTIONAL GEOGRAPHY', 22, 28);
+    c.fillText('ARCHIVE / REGIONAL THEATER', 22, 28);
     c.fillText('MAP NO. 001', 22, 43);
     line(c, 912, 100, 912, 43, '#adb5a0', 1.2);
     poly(

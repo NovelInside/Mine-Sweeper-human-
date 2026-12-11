@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stages } from '../src/maps.js';
-import { createBoard, neighbors, revealTile, routeTo } from '../src/rules.js';
+import { createBoard, neighbors, revealTile } from '../src/rules.js';
 import { createCampaign, openField } from '../src/campaign.js';
 
 const {width: W, height: H} = stages[0];
@@ -23,21 +23,30 @@ test('the first field loads its authored cells without shuffling or revealing an
   assert.deepEqual(next.tiles, tiles);
 });
 
-test('every authored maze has a connected answer and progressively more branches and dead ends', () => {
-  let lastBranches = 0, lastEnds = 0;
+test('mazes progress from a short introduction to longer routes with more branches and dead ends', () => {
+  let lastDistance = 0, lastBranches = 0, lastEnds = 0;
   for (const stage of stages) {
     const tiles = createBoard(stage);
     const entry = tiles.find(t => t.kind === 'valid' && t.i >= tiles.length - stage.width);
-    const queue = [entry.i], seen = new Set(queue);
+    const queue = [entry.i], distances = new Map([[entry.i, 0]]);
     let branches = 0, ends = 0;
     for (const i of queue) {
       const adjacent = neighbors(i, stage).filter(j => tiles[j].kind === 'valid');
       if (adjacent.length >= 3) branches++;
       if (adjacent.length === 1 && i >= stage.width && i < tiles.length - stage.width) ends++;
-      for (const j of adjacent) if (!seen.has(j)) { seen.add(j); queue.push(j); }
+      for (const j of adjacent) {
+        if (distances.has(j)) continue;
+        distances.set(j, distances.get(i) + 1);
+        queue.push(j);
+      }
     }
-    assert.equal(seen.size, tiles.filter(t => t.kind === 'valid').length);
-    assert.ok(queue.some(i => i < stage.width));
+    assert.equal(distances.size, tiles.filter(t => t.kind === 'valid').length);
+    const exit = queue.find(i => i < stage.width);
+    assert.notEqual(exit, undefined);
+    const distance = distances.get(exit);
+    if (stage === stages[0]) assert.equal(distance, 5);
+    assert.ok(distance > lastDistance);
+    lastDistance = distance;
     assert.ok(branches > lastBranches && ends > lastEnds);
     lastBranches = branches;
     lastEnds = ends;
