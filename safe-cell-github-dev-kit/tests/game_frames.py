@@ -56,3 +56,8 @@ def tile_position(canvas, width, height, col, row):
 
 def click_tile(page, width, height, col, row, button="left"):
     page.mouse.click(*tile_position(page.locator("#field"), width, height, col, row), button=button)
+
+
+def enter_campaign(page):
+    page.locator("#startCampaign").click()
+    page.locator("#openMap").click()

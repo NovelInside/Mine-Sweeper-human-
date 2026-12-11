@@ -7,6 +7,7 @@ import {
   makeGrid,
   drawPixelActors,
   drawPixelEffects,
+  drawTitleActors,
 } from './pixel-field.js';
 const pad = (n) => String(n).padStart(2, '0');
 const rng = (seed) => () => {
@@ -359,5 +360,13 @@ export function createRenderer(canvas, map) {
       c.fillText(stages[i].name, lx + w / 2, ly + 26);
     }
   }
-  return { buildTerrain, drawField, drawWorld, hitStage, hitTile };
+  function drawTitle(canvas, art, showActors = true) {
+    const context = canvas.getContext('2d');
+    context.drawImage(art.images.border, 0, 0, canvas.width, canvas.height);
+    context.imageSmoothingEnabled = false;
+    if (showActors) drawTitleActors(context, art);
+    canvas.classList.add('title-art');
+  }
+
+  return { buildTerrain, drawField, drawTitle, drawWorld, hitStage, hitTile };
 }

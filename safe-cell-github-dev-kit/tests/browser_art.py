@@ -5,7 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
-from game_frames import advance, click_tile, finish, install, tile_position
+from game_frames import advance, click_tile, enter_campaign, finish, install, tile_position
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -87,9 +87,11 @@ def trace_art(page):
 
 def enter_border(page, url):
     install(page)
+    page.add_init_script("Math.random = () => 0.999999")
     page.goto(url, wait_until="networkidle")
     if url.endswith("/standalone.html"):
         page.context.set_offline(True)
+    enter_campaign(page)
     page.locator(".stage:enabled").click()
     field = page.locator("#field.rework-scene")
     expect(field).to_be_visible()

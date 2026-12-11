@@ -1,11 +1,19 @@
-# SAFE CELL | Game design (target, draft)
+# Mine Sweeper | Game design
 
 ## Fixed by creator
 - Anti-war reworking of open-source Minesweeper. The system's military success contrasts with human loss.
 - The campaign depicts a land war between two neighboring fictional countries. The map shows the region where the fighting takes place, from the allied southern land border into the opposing country.
 - Mine count and neighboring numbers hidden. One prisoner explores at a time. A hazardous tile remains hazardous after an incident. No automatic reveal of adjacent cells.
 - Bound hands, lowered head, a soldier following behind; movement is slow, one tile at a time. Non-graphic consequences, silence, names and cumulative loss.
-- The three battlefields unlock in order. Clearing the capital defense line opens the final ending. The player can stop the operation at any point when awaiting an order.
+- The three battlefields unlock in order. Clearing the capital defense line opens the final ending. The player can stop the operation even during movement. When the confirmation opens, movement pauses until the player cancels or ends the campaign.
+
+## NARRATIVE-01
+
+The title is **Mine Sweeper** with the subtitle **A CAMPAIGN OF SILENCE**. The title screen uses the approved first-field background and character sprites with typeset HTML text. The short briefing describes a land war between neighboring fictional countries, the prisoners' forced participation and the option to stop. Players advance to the map as soon as they choose.
+
+The first command always starts normally. On later accepted commands, a prisoner may hesitate for 650 ms before moving. The effect is independent of the destination and occurs at most once per field, with at least seven commands between occurrences. The mixer falls silent during the pause and resumes when movement starts.
+
+Success, failure and withdrawal have distinct ending text. All three display the campaign roster total, survivors, losses and the memorial with names, ages and fields. The player can return to the title or view the recorded campaign map.
 
 ## Campaign
 

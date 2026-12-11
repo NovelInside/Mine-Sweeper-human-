@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>안전한 칸 | SAFE CELL</title><style>:root{color-scheme:dark;--bg:#121815;--panel:#1b231e;--line:#39453a;--ink:#d9d9c7;--muted:#9aab96;--amber:#c9b477;--red:#bb8170;--green:#9db98a}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#263127 0,#121815 65%);color:var(--ink);font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;font-size:14px;line-height:1.55}button{font:inherit;cursor:pointer;border:1px solid #65715b;background:#344235;color:var(--ink);padding:10px 14px;border-radius:3px;transition:background .15s,border .15s}button:hover:not(:disabled){background:#495844;border-color:#a4ad8a}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}.quiet{background:transparent;border-color:var(--line);color:#b7c3ad}.danger{color:var(--red);border-color:#65483e}.danger:hover:not(:disabled){background:#49312c;border-color:var(--red)}.wide{width:100%;margin-top:16px}.hidden{display:none!important}#app{max-width:1560px;margin:auto;padding:0 25px}header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.emblem{font-size:30px;color:var(--amber);border:1px solid #78836b;padding:0 10px;line-height:1.35}.brand b{font-size:20px;letter-spacing:3px}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:2px}.header-right,.field-actions{display:flex;align-items:center;gap:9px}.header-right>span{font-size:11px;color:var(--muted);letter-spacing:1px;margin-right:8px}.view{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;margin-top:18px;align-items:start}.map-panel,.field-panel,.side{background:linear-gradient(130deg,#222c24,#1a211c);border:1px solid var(--line);box-shadow:0 10px 30px #0002}.sectionhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);gap:8px}.eyebrow{font:10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#aeb89b;font-weight:600}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:1px;line-height:1.35;margin:5px 0}h2{font-size:19px;margin:6px 0 15px}.sectionhead p,.muted{color:var(--muted)}.sectionhead p{font-size:12px}.chip{border:1px solid #716849;color:var(--amber);font-size:11px;padding:5px 9px;white-space:nowrap}.mapwrap,.fieldwrap{position:relative;background:#111b18;overflow:hidden}canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}.maplegend,.fieldfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:10px 16px;background:#18211b;border-top:1px solid var(--line)}.maplegend{position:absolute;left:0;bottom:0;border:1px solid #3a493e;background:#17211de8}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}.green{background:var(--green)}.amber{background:var(--amber)}.gray{background:#657264}.red{background:var(--red)}.right{margin-left:auto}.side{padding:20px 17px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#131c17;border:1px solid #354237;padding:10px 11px;min-height:72px}.stat small{display:block;font-size:11px;color:var(--muted)}.stat b{display:block;font:24px/1.4 ui-monospace,Consolas,monospace;color:#d6d9c5}.stat.loss b{color:var(--red)}.rule{height:1px;background:var(--line);margin:17px 0}.stage{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:9px;text-align:left;width:100%;padding:11px 9px;margin-bottom:7px;background:#222e25;border:1px solid #3d4a3b}.stage .num{font:17px ui-monospace,monospace;color:var(--amber)}.stage b{display:block;font-size:13px}.stage small{display:block;color:var(--muted);font-size:10px}.stage .state{font-size:10px;color:var(--amber)}.small{font-size:11px}.person{display:flex;align-items:center;gap:12px;margin:9px 0 12px}.person b{font-size:17px;display:block}.person small{font-size:11px;color:var(--muted)}.message{min-height:65px;background:#131b16;border-left:2px solid var(--amber);padding:10px 11px;font-size:12px;color:#c9cbbb}.loghead{display:flex;justify-content:space-between}.log{height:176px;overflow:auto;margin-top:8px;scrollbar-color:#52634f #172019}.entry{padding:7px 2px;border-bottom:1px solid #303a30;font-size:11px;line-height:1.45}.entry time{color:#85957e;font-family:monospace;margin-right:7px}.entry.loss{color:#d49d8b}.entry.good{color:#b3c7a2}.fieldbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:11px;letter-spacing:1px;background:#152019e8;border:1px solid #56634d;color:#c5ccb7;padding:5px 12px;pointer-events:none;white-space:nowrap}.fieldbanner:empty{display:none}footer{display:flex;justify-content:space-between;color:#778673;font:10px/1.5 ui-monospace,monospace;letter-spacing:1px;padding:15px 0}.overlay{position:fixed;inset:0;background:#0b110ee8;display:grid;place-items:center;padding:20px;z-index:20;backdrop-filter:blur(4px)}.modalbox{width:min(520px,100%);max-height:90vh;overflow:auto;background:#202a22;border:1px solid #67745c;box-shadow:0 20px 80px #000a;padding:28px}.modalbox h2{font-size:29px;margin:8px 0}.modalbox p{color:#b8c5ae;font-size:14px;margin:10px 0 18px;white-space:pre-line}.modalbox .stats{margin:18px 0}.modalbox .actions{display:flex;gap:10px;margin-top:20px}.modalbox .actions button{flex:1}.memorial{max-height:130px;overflow:auto;color:#bfa99a;font-size:12px;line-height:1.8;border-top:1px solid var(--line);padding-top:10px}.endline{font-size:19px!important;color:#e2d8bb!important}.modalbox .eyebrow{color:var(--amber)}@media(max-width:1050px){#app{padding:0 12px}.view{grid-template-columns:minmax(0,1fr) 260px}.side{padding:14px 12px}.fieldfoot{gap:6px}.sectionhead{padding:12px}}@media(max-width:760px){.view{grid-template-columns:1fr}.header-right>span{display:none}.brand small{letter-spacing:.5px}.sectionhead p{max-width:210px}.field-actions{flex-direction:column;gap:4px}.header-right button{padding:7px}.side{margin-bottom:10px}.maplegend{font-size:9px;gap:5px}.fieldbanner{font-size:9px}.right{margin-left:0}}
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mine Sweeper | A CAMPAIGN OF SILENCE</title><style>:root{color-scheme:dark;--bg:#121815;--panel:#1b231e;--line:#39453a;--ink:#d9d9c7;--muted:#9aab96;--amber:#c9b477;--red:#bb8170;--green:#9db98a}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#263127 0,#121815 65%);color:var(--ink);font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;font-size:14px;line-height:1.55}button{font:inherit;cursor:pointer;border:1px solid #65715b;background:#344235;color:var(--ink);padding:10px 14px;border-radius:3px;transition:background .15s,border .15s}button:hover:not(:disabled){background:#495844;border-color:#a4ad8a}button:disabled{opacity:.42;cursor:not-allowed}button:focus-visible{outline:2px solid var(--amber);outline-offset:3px}.quiet{background:transparent;border-color:var(--line);color:#b7c3ad}.danger{color:var(--red);border-color:#65483e}.danger:hover:not(:disabled){background:#49312c;border-color:var(--red)}.wide{width:100%;margin-top:16px}.hidden{display:none!important}#app{max-width:1560px;margin:auto;padding:0 25px}header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.emblem{font-size:30px;color:var(--amber);border:1px solid #78836b;padding:0 10px;line-height:1.35}.brand b{font-size:20px;letter-spacing:3px}.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:2px}.header-right,.field-actions{display:flex;align-items:center;gap:9px}.header-right>span{font-size:11px;color:var(--muted);letter-spacing:1px;margin-right:8px}.view{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;margin-top:18px;align-items:start}.map-panel,.field-panel,.side{background:linear-gradient(130deg,#222c24,#1a211c);border:1px solid var(--line);box-shadow:0 10px 30px #0002}.sectionhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);gap:8px}.eyebrow{font:10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:2px;color:#aeb89b;font-weight:600}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:1px;line-height:1.35;margin:5px 0}h2{font-size:19px;margin:6px 0 15px}.sectionhead p,.muted{color:var(--muted)}.sectionhead p{font-size:12px}.chip{border:1px solid #716849;color:var(--amber);font-size:11px;padding:5px 9px;white-space:nowrap}.mapwrap,.fieldwrap{position:relative;background:#111b18;overflow:hidden}canvas{display:block;width:100%;height:auto;touch-action:manipulation;cursor:crosshair}.maplegend,.fieldfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:10px 16px;background:#18211b;border-top:1px solid var(--line)}.maplegend{position:absolute;left:0;bottom:0;border:1px solid #3a493e;background:#17211de8}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}.green{background:var(--green)}.amber{background:var(--amber)}.gray{background:#657264}.red{background:var(--red)}.right{margin-left:auto}.side{padding:20px 17px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#131c17;border:1px solid #354237;padding:10px 11px;min-height:72px}.stat small{display:block;font-size:11px;color:var(--muted)}.stat b{display:block;font:24px/1.4 ui-monospace,Consolas,monospace;color:#d6d9c5}.stat.loss b{color:var(--red)}.rule{height:1px;background:var(--line);margin:17px 0}.stage{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:9px;text-align:left;width:100%;padding:11px 9px;margin-bottom:7px;background:#222e25;border:1px solid #3d4a3b}.stage .num{font:17px ui-monospace,monospace;color:var(--amber)}.stage b{display:block;font-size:13px}.stage small{display:block;color:var(--muted);font-size:10px}.stage .state{font-size:10px;color:var(--amber)}.small{font-size:11px}.person{display:flex;align-items:center;gap:12px;margin:9px 0 12px}.person b{font-size:17px;display:block}.person small{font-size:11px;color:var(--muted)}.message{min-height:65px;background:#131b16;border-left:2px solid var(--amber);padding:10px 11px;font-size:12px;color:#c9cbbb}.loghead{display:flex;justify-content:space-between}.log{height:176px;overflow:auto;margin-top:8px;scrollbar-color:#52634f #172019}.entry{padding:7px 2px;border-bottom:1px solid #303a30;font-size:11px;line-height:1.45}.entry time{color:#85957e;font-family:monospace;margin-right:7px}.entry.loss{color:#d49d8b}.entry.good{color:#b3c7a2}.fieldbanner{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:11px;letter-spacing:1px;background:#152019e8;border:1px solid #56634d;color:#c5ccb7;padding:5px 12px;pointer-events:none;white-space:nowrap}.fieldbanner:empty{display:none}footer{display:flex;justify-content:space-between;color:#778673;font:10px/1.5 ui-monospace,monospace;letter-spacing:1px;padding:15px 0}.overlay{position:fixed;inset:0;background:#0b110ee8;display:grid;place-items:center;padding:20px;z-index:20;backdrop-filter:blur(4px)}.modalbox{width:min(520px,100%);max-height:90vh;overflow:auto;background:#202a22;border:1px solid #67745c;box-shadow:0 20px 80px #000a;padding:28px}.modalbox h2{font-size:29px;margin:8px 0}.modalbox p{color:#b8c5ae;font-size:14px;margin:10px 0 18px;white-space:pre-line}.modalbox .stats{margin:18px 0}.modalbox .actions{display:flex;gap:10px;margin-top:20px}.modalbox .actions button{flex:1}.memorial{max-height:130px;overflow:auto;color:#bfa99a;font-size:12px;line-height:1.8;border-top:1px solid var(--line);padding-top:10px}.endline{font-size:19px!important;color:#e2d8bb!important}.modalbox .eyebrow{color:var(--amber)}@media(max-width:1050px){#app{padding:0 12px}.view{grid-template-columns:minmax(0,1fr) 260px}.side{padding:14px 12px}.fieldfoot{gap:6px}.sectionhead{padding:12px}}@media(max-width:760px){.view{grid-template-columns:1fr}.header-right>span{display:none}.brand small{letter-spacing:.5px}.sectionhead p{max-width:210px}.field-actions{flex-direction:column;gap:4px}.header-right button{padding:7px}.side{margin-bottom:10px}.maplegend{font-size:9px;gap:5px}.fieldbanner{font-size:9px}.right{margin-left:0}}
 
 .log{height:120px}.fieldbanner{top:6px}.side .rule{margin:13px 0}
 
@@ -6,17 +6,168 @@ canvas.pixel-art{image-rendering:pixelated}
 
 .mixer{position:relative}.mixer summary{cursor:pointer;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-weight:600}.mixer fieldset{position:absolute;z-index:4;right:0;top:100%;width:210px;margin:4px 0;padding:12px 14px;background:var(--panel);color:var(--ink);border:1px solid #65715b}.mixer legend{background:var(--panel);font-size:12px}.mixer .channel{display:grid;grid-template-columns:1fr auto;gap:4px;margin:6px 0}.mixer input{grid-column:1/-1;width:100%;accent-color:var(--green)}.mixer output{color:var(--muted);font-variant-numeric:tabular-nums}
 @media(max-width:620px){header{height:auto;min-height:76px;flex-wrap:wrap;gap:6px;padding:8px 0}.header-right{flex-wrap:wrap}.mixer fieldset{right:auto;left:0}}
+
+/* Title, field briefing and campaign record. */
+.title-screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(570px, 76svh, 820px);
+  margin-top: 18px;
+  overflow: hidden;
+  background: #1a211b;
+  border: 1px solid var(--line);
+}
+.title-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+  z-index: -2;
+  cursor: auto;
+}
+.title-screen::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(0deg, #141a14ea, #141a1400 49%),
+    linear-gradient(90deg, #151c17f5, #151c17bc 35%, #151c171e 74%);
+}
+.title-content {
+  color: #e3dbc5;
+  padding: clamp(26px, 6vw, 96px);
+}
+.title-content h1 {
+  margin: 0;
+  font-family: "Archivo Black", "Arial Black", "Arial", sans-serif;
+  font-size: clamp(3.1rem, 10vw, 10rem);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: .85;
+}
+.title-content h1 span { display: block; }
+.title-subtitle {
+  margin-top: 24px;
+  color: #cec4a7;
+  font: 600 clamp(.66rem, 1.2vw, .95rem) ui-monospace, monospace;
+  letter-spacing: .29em;
+}
+.title-quote {
+  margin-top: 28px;
+  font-size: clamp(.92rem, 1.7vw, 1.22rem);
+}
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.title-actions button:not(.quiet) {
+  border-color: #b3a580;
+  background: #c4b690;
+  color: #181e17;
+  font-weight: 700;
+}
+.title-actions button:not(.quiet):hover {
+  background: #dbceb0;
+}
+.title-actions .quiet {
+  border-color: #8e8b73;
+  background: #19211bd6;
+}
+.briefing {
+  min-height: clamp(460px, 66svh, 720px);
+  display: grid;
+  align-items: center;
+  margin-top: 18px;
+  background: linear-gradient(120deg, #263023, #1a211b 80%);
+  border: 1px solid var(--line);
+}
+.briefing-content {
+  max-width: 750px;
+  padding: clamp(25px, 7vw, 100px);
+}
+.briefing h1 {
+  font-size: clamp(1.8rem, 5vw, 3.5rem);
+  margin: 0 0 24px;
+}
+.briefing p { max-width: 38em; margin: 0 0 16px; color: #ccd0bb; line-height: 1.75; }
+.ending-brand {
+  margin: 0 0 10px;
+  color: #c8bba0;
+  font: 650 11px ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.memorial-title { font-size: 13px; margin: 18px 0 6px; color: #c8bba0; }
+.memorial ul { list-style: none; margin: 0; padding: 0; }
+.memorial li + li { margin-top: 3px; }
+.memorial p { font-size: inherit; color: inherit; margin: 0; }
+@media (max-width: 760px) {
+  .title-screen::before {
+    background: linear-gradient(0deg, #131914f5, #131914b2 65%, #1319142a);
+  }
+  .title-scene { object-position: 64% center; }
+}
+
+#titleHeading:focus, #introHeading:focus, #worldHeading:focus { outline: none; }
+.briefing { position: relative; isolation: isolate; overflow: hidden; }
+.briefing-scene {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 63%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+  mask-image: linear-gradient(90deg, transparent, #000 65%);
+  opacity: .58;
+  cursor: auto;
+}
+@media (max-width: 760px) {
+  .briefing-scene { width: 100%; opacity: .19; }
+}
 </style></head><body>
-<div id="app"><header><div class="brand"><span class="emblem">✳</span><div><b>안전한 칸</b><small>SAFE CELL / A CAMPAIGN OF SILENCE</small></div></div><div class="header-right"><span id="clock">가상 전쟁 기록 · 01</span><button id="audio" class="quiet" aria-pressed="false">소리 꺼짐</button><details class="mixer"><summary class="quiet">음량 설정</summary><fieldset><legend>채널 음량</legend>
+<div id="app"><header><div class="brand"><span class="emblem">✳</span><div><b>Mine Sweeper</b><small>A CAMPAIGN OF SILENCE</small></div></div><div class="header-right"><span id="clock">가상 전쟁 기록 · 01</span><button id="audio" class="quiet" aria-pressed="false">소리 꺼짐</button><details class="mixer"><summary class="quiet">음량 설정</summary><fieldset><legend>채널 음량</legend>
 <div class="channel"><label for="music">배경음악</label><output for="music"></output><input type="range" id="music" min="0" max="100"></div>
 <div class="channel"><label for="ambience">환경음</label><output for="ambience"></output><input type="range" id="ambience" min="0" max="100"></div>
 <div class="channel"><label for="sfx">효과음</label><output for="sfx"></output><input type="range" id="sfx" min="0" max="100"></div>
-<p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button></fieldset></details><button id="restart" class="quiet">새 캠페인</button></div></header>
-<main id="world" class="view"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1>전선 지도</h1><p>인접한 두 가상 국가의 작전 지역. 남쪽 육상 국경에서 적국 수도 방어선까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1536" height="1024" aria-label="두 가상 국가의 육상 국경과 적국 수도 방어선을 표시한 작전 지역 지도"></canvas><div class="maplegend"><span class="dot green"></span> 전장 확보 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
+<p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button></fieldset></details><button id="restart" class="quiet hidden">새 캠페인</button></div></header>
+<main id="titleScreen" class="title-screen" aria-labelledby="titleHeading">
+  <canvas id="titleScene" class="title-scene" width="1536" height="1024" aria-hidden="true"></canvas>
+  <div class="title-content">
+    <h1 id="titleHeading" tabindex="-1"><span>MINE</span> <span>SWEEPER</span></h1>
+    <p class="title-subtitle">A CAMPAIGN OF SILENCE</p>
+    <p class="title-quote">누군가의 한 걸음이 다른 누군가에게는 길이 된다.</p>
+    <div class="title-actions">
+      <button id="startCampaign" type="button">캠페인 시작</button>
+      <button id="titleVolume" type="button" class="quiet">음량 설정</button>
+    </div>
+  </div>
+</main>
+<main id="intro" class="briefing hidden" aria-labelledby="introHeading">
+  <canvas id="briefingScene" class="briefing-scene" width="1536" height="1024" aria-hidden="true"></canvas>
+  <div class="briefing-content">
+    <h1 id="introHeading" tabindex="-1">남쪽 국경에서</h1>
+    <p>국경을 맞댄 두 가상 국가가 육상전을 벌이고 있습니다. 작전은 남쪽 국경에서 시작해 적국의 수도 방어선으로 이어집니다.</p>
+    <p>길을 확인하기 위해 포로들이 전장에 투입됩니다. 한 걸음씩 나아가라는 명령을 받지만, 그들에게 이 길을 선택할 권리는 없었습니다.</p>
+    <p>지휘를 맡은 당신은 언제든 작전을 중단할 수 있습니다.</p>
+    <div class="title-actions">
+      <button id="openMap" type="button">작전 지도로</button>
+      <button id="introBack" type="button" class="quiet">타이틀로</button>
+    </div>
+  </div>
+</main>
+<main id="world" class="view hidden"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1 id="worldHeading" tabindex="-1">전선 지도</h1><p>인접한 두 가상 국가의 작전 지역. 남쪽 육상 국경에서 적국 수도 방어선까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1536" height="1024" aria-label="두 가상 국가의 육상 국경과 적국 수도 방어선을 표시한 작전 지역 지도"></canvas><div class="maplegend"><span class="dot green"></span> 전장 확보 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
 <main id="battle" class="view hidden"><section class="field-panel"><div class="sectionhead"><div><span class="eyebrow" id="battleCode">FIELD / 01</span><h1 id="battleTitle">남부 전선</h1><p id="battleDesc"></p></div><div class="field-actions"><button id="speed" class="quiet">속도 1×</button><button id="back" class="quiet">전선 지도</button></div></div><div class="fieldwrap"><canvas id="field" width="1000" height="720" aria-label="가상 지뢰밭"></canvas><div id="fieldBanner" class="fieldbanner"></div></div><div class="fieldfoot"><span><i class="dot green"></i> 확인된 안전 칸</span><span><i class="dot amber"></i> 이동 가능</span><span><i class="dot red"></i> 지뢰밭 (영구 위험)</span><span><i class="dot gray"></i> 미확인</span><span class="right">클릭: 이동 명령 · 우클릭: 표시</span></div></section><aside class="side"><span class="eyebrow">FIELD COMMAND / ACTIVE</span><h2>작전 지휘부</h2><div class="stats" id="battleStats"></div><div class="rule"></div><div class="eyebrow">NEXT IN LINE</div><div id="prisoner" class="person"></div><div id="message" class="message" role="status"></div><div class="rule"></div><div class="loghead"><span class="eyebrow">FIELD RECORD</span><span id="logCount" class="muted small"></span></div><div id="log" class="log" aria-live="polite"></div><div class="rule"></div><div class="muted small">목표: 남쪽에서 북쪽까지 이어지는 안전한 길을 발견하십시오. 지뢰 총량은 알려져 있지 않으며 위험 구역은 사라지지 않습니다.</div><button id="quitBattle" class="danger quiet wide">작전 중단</button></aside></main>
-<footer><span>FICTIONAL WAR ARCHIVE / SAFE CELL</span><span>사람은 수단이 아니다.</span></footer></div>
-<div id="modal" class="overlay hidden" role="dialog" aria-modal="true"><section class="modalbox" id="modalContent"></section></div><script>
-/*! SAFE CELL — adapted from https://github.com/kubowania/minesweeper
+<footer><span>FICTIONAL WAR ARCHIVE / MINE SWEEPER</span><span>사람은 수단이 아니다.</span></footer></div>
+<div id="modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dialogHeading"><section class="modalbox" id="modalContent"></section></div><script>
+/*! Mine Sweeper — adapted from https://github.com/kubowania/minesweeper
 ### MIT Licence
 
 Copyright (c) 2020 Ania Kubow
@@ -273,6 +424,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   var tileMs = 2500;
   var returnTileMs = 650;
   var lossHoldMs = 700;
+  var hesitationMs = 650;
   var turnMs = 200;
   var escortLag = 0.95;
   var compass = ["north", "east", "south", "west"];
@@ -374,7 +526,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   }
   function actorPoses(movement) {
     const positions = actorPositions(movement);
-    const leg = movement.route?.[movement.leg];
+    const leg = movement.phase === "hesitation" ? null : movement.route?.[movement.leg];
     const directions = leg?.directions ?? restingDirections(movement);
     const moving = isWalking(movement) && !leg?.from;
     return Object.fromEntries(["prisoner", "escort"].map((role) => [role, {
@@ -407,6 +559,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     movement.lastFrame = now;
     movement.elapsed += dt;
     switch (movement.phase) {
+      case "hesitation":
+        if (movement.elapsed >= hesitationMs) {
+          movement.phase = "out";
+          advanceRoute(movement, movement.elapsed - hesitationMs);
+          movement.elapsed = 0;
+          return "started";
+        }
+        break;
       case "out":
         if (advanceRoute(movement, dt)) return "arrived";
         break;
@@ -642,6 +802,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     if (!border) actors.push({ role: "escort", pose: north, x: 675, y: 660, scale: 0.44 });
     for (const actor of actors.sort((a, b) => a.y - b.y))
       sprite(ctx, art2, actor.role, actor.pose, actor.x, actor.y, actor.scale, actor.returning);
+  }
+  function drawTitleActors(ctx, art2) {
+    const pose = { walking: false, direction: "north" };
+    const { width, height } = ctx.canvas;
+    sprite(ctx, art2, "prisoner", pose, width * 0.65, height * 0.8, 1.37);
+    sprite(ctx, art2, "prisoner", pose, width * 0.69, height * 0.86, 1.48);
+    sprite(ctx, art2, "escort", pose, width * 0.75, height * 0.9, 1.51);
   }
   function strip(ctx, art2, name, fraction, point, width, opacity) {
     if (fraction >= 1) return;
@@ -1008,7 +1175,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         c.fillText(stages[i].name, lx + w / 2, ly + 26);
       }
     }
-    return { buildTerrain, drawField, drawWorld, hitStage, hitTile };
+    function drawTitle(canvas2, art2, showActors = true) {
+      const context = canvas2.getContext("2d");
+      context.drawImage(art2.images.border, 0, 0, canvas2.width, canvas2.height);
+      context.imageSmoothingEnabled = false;
+      if (showActors) drawTitleActors(context, art2);
+      canvas2.classList.add("title-art");
+    }
+    return { buildTerrain, drawField, drawTitle, drawWorld, hitStage, hitTile };
   }
 
   // src/art-catalog.js
@@ -1075,10 +1249,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   var pad2 = (n) => String(n).padStart(2, "0");
   function showModal(html) {
     $("modalContent").innerHTML = html;
+    $("modalContent").querySelector("h2").id = "dialogHeading";
+    $("app").inert = true;
     $("modal").classList.remove("hidden");
     $("modalContent").querySelector("button")?.focus();
   }
   function hideModal() {
+    $("app").inert = false;
     $("modal").classList.add("hidden");
   }
   function coords(e, el) {
@@ -1090,6 +1267,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   }
   function createUI({
     enterStage: enterStage2,
+    startIntro: startIntro2,
+    openMap,
+    pauseForQuit: pauseForQuit2,
     stageAt,
     tileAt,
     click: click2,
@@ -1104,18 +1284,40 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     isBusy
   }) {
     const canvas = $("field"), map = $("worldCanvas");
+    function showView(active) {
+      for (const id of ["titleScreen", "intro", "world", "battle"])
+        $(id).classList.toggle("hidden", id !== active);
+      $("restart").classList.toggle("hidden", active === "titleScreen" || active === "intro");
+    }
+    function showTitle() {
+      showView("titleScreen");
+      $("titleHeading").focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    function showIntro() {
+      showView("intro");
+      $("introHeading").focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+    $("startCampaign").onclick = startIntro2;
+    $("introBack").onclick = reset2;
+    $("openMap").onclick = openMap;
+    $("titleVolume").onclick = () => {
+      const mixer = document.querySelector("details.mixer");
+      mixer.open = true;
+      mixer.querySelector("summary").focus();
+    };
     function showBattle(index) {
       const stage = stages[index];
       canvas.setAttribute("aria-label", `${stage.width}열 ${stage.height}행 가상 지뢰밭`);
-      $("world").classList.add("hidden");
-      $("battle").classList.remove("hidden");
+      showView("battle");
       $("battleCode").textContent = "FIELD / " + pad2(index + 1);
       $("battleTitle").textContent = stages[index].name;
       $("battleDesc").textContent = stages[index].desc;
     }
     function showWorld2(campaign) {
-      $("world").classList.remove("hidden");
-      $("battle").classList.add("hidden");
+      showView("world");
+      $("worldHeading").focus({ preventScroll: true });
       $("worldStats").innerHTML = stat("전장 확보", `${campaign.completed} / ${stages.length}`) + stat("대기 인원", campaign.queue.length) + stat("누적 사망", campaign.dead.length, true) + stat("이동 명령", campaign.commands);
       $("stageList").innerHTML = stages.map(
         (s, i) => `<button class="stage" data-stage="${i}" ${i !== campaign.completed || campaign.ended ? "disabled" : ""}><span class="num">${pad2(i + 1)}</span><span><b>${s.name}</b><small>${s.region}</small></span><span class="state">${i < campaign.completed ? "완료" : i === campaign.completed ? "진입 ›" : "잠김"}</span></button>`
@@ -1126,21 +1328,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (!field) return;
       const busy = Boolean(movement);
       const quiet = movement?.phase === "loss" || movement?.phase === "escortReturn";
+      const waiting = movement?.phase === "hesitation";
       const known = field.tiles.filter((t) => t.checked && t.kind === "valid").length;
       $("battleStats").innerHTML = stat("대기 인원", campaign.queue.length) + stat("전장 사망", field.dead.length, true) + stat("안전 확인", known) + stat("지뢰 총량", "?");
       const p = movement?.person ?? campaign.queue[0];
-      $("prisoner").innerHTML = p ? `<div><small>포로 / ${String(p.id).padStart(4, "0")}</small><b>${p.name}</b><small>${p.age}세 · ${quiet ? "기록 종료" : busy ? "이동 중" : "대기 중"}</small></div>` : '<div class="muted">대기 인원 없음</div>';
+      $("prisoner").innerHTML = p ? `<div><small>포로 / ${String(p.id).padStart(4, "0")}</small><b>${p.name}</b><small>${p.age}세 · ${quiet ? "기록 종료" : waiting ? "멈춤" : busy ? "이동 중" : "대기 중"}</small></div>` : '<div class="muted">대기 인원 없음</div>';
       $("message").textContent = field.last;
       $("logCount").textContent = field.log.length + "건";
       $("log").innerHTML = field.log.length ? field.log.slice(0, 80).map((e) => `<div class="entry ${e.kind}"><time>${pad2(e.n)}</time>${e.text}</div>`).join("") : '<div class="entry muted">아직 기록된 이동이 없습니다.</div>';
       $("back").disabled = busy;
-      $("quitBattle").disabled = busy;
       $("restart").disabled = busy;
       $("speed").disabled = busy;
       setFieldPhase(movement?.phase);
     }
     function setFieldPhase(phase) {
       const text = {
+        hesitation: "포로가 잠시 멈춰 섰습니다.",
         loss: "현장 기록 / 신호 끊김",
         escortReturn: "현장 기록 / 호위병 귀환",
         out: "이동 중 / 명령 대기",
@@ -1160,22 +1363,45 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       };
     }
     function ending(campaign, reason) {
-      const complete = reason === "complete", exhausted = reason === "exhausted";
+      const { title, summary, closing } = {
+        complete: {
+          title: "작전 성공",
+          summary: "수도 방어선을 통과했습니다. 작전 보고서는 성공으로 끝나지만, 돌아오지 못한 사람들의 이름은 남습니다.",
+          closing: "전선은 움직였습니다. 돌아오지 못한 사람들의 시간은 그 자리에 남았습니다."
+        },
+        exhausted: {
+          title: "작전 실패",
+          summary: "더 이상 전장에 내보낼 포로가 없습니다. 북쪽에 닿지 못한 길 위에 사망 기록이 남았습니다.",
+          closing: "지도에는 미확보 구역으로, 이 기록에는 사람들의 이름으로 남습니다."
+        },
+        stopped: {
+          title: "작전 중단",
+          summary: "전진 명령을 중단했습니다. 살아남은 사람들은 더 이상 이 작전에 투입되지 않습니다.",
+          closing: "명령은 멈췄고, 그때까지의 기록은 남았습니다."
+        }
+      }[reason];
+      const memorial = campaign.dead.length ? `<ul>${campaign.dead.map((p) => `<li>${p.name} · ${p.age}세 · ${stages[p.stage].name}</li>`).join("")}</ul>` : "<p>기록된 사망자 없음</p>";
       showModal(
-        `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? "작전 성공" : exhausted ? "작전 실패" : "작전 중단"}</h2><p>${complete ? "적국의 수도 방어선을 통과했습니다.\n작전 보고서에는 성공이라고 기록됩니다." : exhausted ? "더 이상 내보낼 사람이 없습니다." : "더 이상 이동 명령을 내리지 않았습니다."}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 투입 가능 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${complete ? "당신이 확보한 것은 무엇입니까?" : "살아 있는 사람은 아직 숫자가 아닙니다."}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join("<br>") : "기록된 사망자 없음"}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`
+        `<div class="ending-brand">Mine Sweeper · A CAMPAIGN OF SILENCE</div><h2>${title}</h2><p>${summary}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${closing}</p><h3 class="memorial-title">추모 명단</h3><div class="memorial">${memorial}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="returnTitle">타이틀로</button></div>`
       );
       $("review").onclick = () => {
         hideModal();
         goBack();
       };
-      $("newGame").onclick = reset2;
+      $("returnTitle").onclick = reset2;
     }
     function confirmQuit() {
       if (!canQuit()) return;
+      const trigger = document.activeElement;
+      pauseForQuit2(true);
       showModal(
-        `<span class="eyebrow">ORDER / CANCEL</span><h2>작전을 중단하시겠습니까?</h2><p>아직 대기 중인 사람들에게 더 이상 명령을 내리지 않습니다.</p><div class="actions"><button id="cancelQuit" class="quiet">돌아가기</button><button id="confirmQuit" class="danger">중단</button></div>`
+        '<span class="eyebrow">ORDER / CANCEL</span><h2>작전을 중단하시겠습니까?</h2><p>이 명령 이후로 누구도 전장에 내보내지 않습니다.</p><div class="actions"><button id="cancelQuit" class="quiet">돌아가기</button><button id="confirmQuit" class="danger">중단</button></div>'
       );
-      $("cancelQuit").onclick = hideModal;
+      $("cancelQuit").onclick = () => {
+        hideModal();
+        pauseForQuit2(false);
+        trigger?.focus();
+      };
       $("confirmQuit").onclick = quit;
     }
     function confirmRepeat(onRepeat) {
@@ -1266,6 +1492,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("doReset").onclick = reset2;
     };
     return {
+      showTitle,
+      showIntro,
       showBattle,
       showWorld: showWorld2,
       refreshBattle: refreshBattle2,
@@ -1482,25 +1710,46 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
   };
 
+  // src/narrative.js
+  function maybeHesitate(campaign, field, random = Math.random) {
+    if (field.hesitated || campaign.commands < 2 || campaign.commands - (campaign.lastHesitation ?? -Infinity) < 7 || random() >= 0.1) return false;
+    field.hesitated = true;
+    campaign.lastHesitation = campaign.commands;
+    return true;
+  }
+
   // app.js
   var audio = new GameAudio();
-  var scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1 };
-  var inBattle = false;
+  var scene = {
+    view: "title",
+    campaign: null,
+    field: null,
+    animation: null,
+    paused: false,
+    speed: 1,
+    hover: -1
+  };
+  var titleCanvas = document.getElementById("titleScene");
   var renderer = createRenderer(
     ...["field", "worldCanvas"].map((id) => document.getElementById(id))
   );
   var art;
   loadArt().then((pack) => {
     art = pack;
-    if (inBattle) {
+    renderer.drawTitle(titleCanvas, art);
+    renderer.drawTitle(document.getElementById("briefingScene"), art, false);
+    if (scene.view === "battle") {
       renderer.buildTerrain(scene.field, art);
       renderer.drawField(performance.now(), scene);
-    } else renderer.drawWorld(scene.campaign, art);
+    } else if (scene.view === "world") renderer.drawWorld(scene.campaign, art);
   }).catch(
     (error) => console.warn("Regional artwork unavailable; using fallback graphics.", error)
   );
   var ui = createUI({
     enterStage,
+    startIntro,
+    openMap: showWorld,
+    pauseForQuit,
     stageAt: (point) => renderer.hitStage(point, art),
     tileAt: renderer.hitTile,
     click,
@@ -1516,31 +1765,42 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       scene.speed = scene.speed === 4 ? 1 : scene.speed * 2;
       return scene.speed;
     },
-    canQuit: () => !scene.animation && !scene.campaign.ended,
+    canQuit: () => !scene.campaign.ended,
     isBusy: () => Boolean(scene.animation)
   });
   function reset() {
     Object.assign(scene, {
+      view: "title",
       campaign: createCampaign(),
       field: null,
       animation: null,
+      paused: false,
       hover: -1
     });
     ui.hideModal();
-    showWorld();
+    audio.setScene("world");
+    ui.showTitle();
+  }
+  function startIntro() {
+    scene.view = "intro";
+    ui.showIntro();
+  }
+  function pauseForQuit(paused) {
+    scene.paused = paused;
+    if (scene.animation) scene.animation.lastFrame = performance.now();
   }
   function showWorld() {
     if (scene.animation) return;
-    inBattle = false;
+    scene.view = "world";
     audio.setScene(scene.campaign.ended ? null : "world");
     ui.showWorld(scene.campaign);
     renderer.drawWorld(scene.campaign, art);
   }
   function enterStage(index) {
-    if (scene.animation) return;
+    if (scene.view !== "world") return;
     const field = openField(scene.campaign, index);
     if (!field) return;
-    inBattle = true;
+    scene.view = "battle";
     audio.setScene("field");
     scene.field = field;
     scene.hover = -1;
@@ -1561,10 +1821,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   function endCampaign(reason) {
     audio.setScene(null);
     scene.campaign.ended = true;
+    scene.animation = null;
+    scene.paused = false;
     ui.ending(scene.campaign, reason);
   }
   function canCommand() {
-    return inBattle && scene.field && !scene.animation && !scene.campaign.ended && !scene.field.done;
+    return scene.view === "battle" && scene.field && !scene.paused && !scene.animation && !scene.campaign.ended && !scene.field.done;
   }
   function addFlag(index) {
     if (canCommand() && toggleFlag(scene.field, index)) renderer.drawField(performance.now(), scene);
@@ -1588,8 +1850,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     scene.campaign.commands++;
     const W = scene.field.width;
     const cell = String.fromCharCode(65 + index % W) + "-" + String(Math.floor(index / W) + 1).padStart(2, "0");
-    record(`${scene.campaign.queue[0].name}에게 이동을 명령했습니다. (${cell})`);
-    audio.playEffect("step");
+    const person = scene.animation.person;
+    if (maybeHesitate(scene.campaign, scene.field)) {
+      scene.animation.phase = "hesitation";
+      audio.setScene(null);
+      record(`${person.name}에게 이동을 명령했습니다. (${cell}) 포로가 잠시 발을 떼지 못합니다.`);
+    } else {
+      record(`${person.name}에게 이동을 명령했습니다. (${cell})`);
+      audio.playEffect("step");
+    }
   }
   function arrive(movement) {
     const { campaign, field } = scene;
@@ -1622,10 +1891,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
   }
   function tick(now) {
-    if (inBattle) {
+    if (scene.view === "battle" && !scene.paused) {
       const movement = scene.animation;
       if (movement) {
         const event = advanceMovement(movement, now);
+        if (event === "started") {
+          audio.setScene("field");
+          audio.playEffect("step");
+          refreshBattle();
+        }
         if (event === "arrived") arrive(movement);
         if (event === "finished") finishMovement(movement);
       }

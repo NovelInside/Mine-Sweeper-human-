@@ -4,7 +4,7 @@ import shutil
 import json
 from pathlib import Path
 from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
-from game_frames import advance, click_tile, finish, install
+from game_frames import advance, click_tile, enter_campaign, finish, install
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -36,10 +36,10 @@ def play(page, url, captures):
         page.context.set_offline(True)
     find = page.locator
 
-    def capture(canvas_id, name):
+    def capture(element_id, name):
         if captures:
             captures.mkdir(parents=True, exist_ok=True)
-            find("#" + canvas_id).screenshot(path=captures / (name + ".png"))
+            find("#" + element_id).screenshot(path=captures / (name + ".png"))
 
     width, height = 5, 5
     manifest = Path(__file__).resolve().parents[1] / "assets/v03/manifest.json"
@@ -57,6 +57,23 @@ def play(page, url, captures):
     def tile(col, row, button="left"):
         click_tile(page, width, height, col, row, button)
 
+    expect(page).to_have_title("Mine Sweeper | A CAMPAIGN OF SILENCE")
+    expect(find("#titleScreen")).to_be_visible()
+    expect(find("#world")).to_be_hidden()
+    expect(find("#titleScene")).to_have_class("title-scene title-art")
+    expect(find("#titleHeading")).to_have_text("MINE SWEEPER")
+    capture("titleScreen", "title")
+    find("#titleVolume").click()
+    expect(find("details.mixer")).to_have_attribute("open", "")
+    find("summary").click()
+    find("#startCampaign").click()
+    expect(find("#intro")).to_contain_text("언제든 작전을 중단")
+    expect(find("#world")).to_be_hidden()
+    capture("intro", "introduction")
+    find("#introBack").click()
+    expect(find("#titleScreen")).to_be_visible()
+    enter_campaign(page)
+    expect(find("#world")).to_be_visible()
     expect(find(".stage b")).to_have_text(["남부 국경", "내륙 산악지대", "수도 방어선"])
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
@@ -143,23 +160,35 @@ def play(page, url, captures):
             expect(find("#modal h2")).to_have_text("전장 확보")
             find("#continue").click()
     expect(find("#modal h2")).to_have_text("작전 성공")
+    expect(find(".ending-brand")).to_contain_text("Mine Sweeper")
     expect(find("#modal p").first).to_contain_text("수도 방어선")
     expect(find("#modal .stat b")).to_have_text(["3 / 3", "50", "3", "47"])
-    memorial = find(".memorial").inner_text().splitlines()
+    memorial = find(".memorial li").all_text_contents()
     assert len(memorial) == 3, memorial
     assert all(line.endswith("남부 국경") for line in memorial[:2]), memorial
     assert memorial[2].endswith("내륙 산악지대"), memorial
-    find("#review").click()
-    expect(find(".stage:enabled")).to_have_count(0)
+    capture("modalContent", "ending-complete")
+    # Verify title return after success, including that beginning a new campaign resets the roster.
+    find("#returnTitle").click()
+    expect(find("#titleScreen")).to_be_visible()
+    enter_campaign(page)
+    expect(find("#worldStats .stat b")).to_have_text(["0 / 3", "22", "0", "0"])
     find("#restart").click()
     find("#doReset").click()
+    expect(find("#titleScreen")).to_be_visible()
+    enter_campaign(page)
     find("#quitWorld").click()
     find("#cancelQuit").click()
     find(".stage:enabled").click()
     find("#quitBattle").click()
     find("#confirmQuit").click()
     expect(find("#modal h2")).to_have_text("작전 중단")
-    find("#newGame").click()
+    expect(find("#modal .stat b")).to_have_text(["0 / 3", "22", "0", "22"])
+    expect(find(".memorial")).to_contain_text("기록된 사망자 없음")
+    capture("modalContent", "ending-stopped")
+    find("#returnTitle").click()
+    expect(find("#titleScreen")).to_be_visible()
+    enter_campaign(page)
     find(".stage:enabled").click()
     width, height = 5, 5
     for loss in range(22):
@@ -168,7 +197,12 @@ def play(page, url, captures):
             find("#repeat").click()
         finish(page)
     expect(find("#modal h2")).to_have_text("작전 실패")
-    expect(find("#modal .stat").last.locator("b")).to_have_text("0")
+    expect(find("#modal .stat b")).to_have_text(["0 / 3", "22", "22", "0"])
+    expect(find(".memorial li")).to_have_count(22)
+    capture("modalContent", "ending-exhausted")
+    find("#returnTitle").click()
+    expect(find("#titleScreen")).to_be_visible()
+
     assert page.evaluate("playedTones") == []
     if standalone and url.endswith("/standalone.html"):
         assert requests == [url], requests
@@ -185,6 +219,60 @@ def play(page, url, captures):
     assert not errors, errors
 
 
+def verify_hesitation_and_interrupt(browser, url):
+    page = browser.new_page()
+    try:
+        install(page)
+        page.add_init_script("""{
+          Math.random = () => 0.01;
+          window.playingMedia = [];
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function() {
+            playingMedia.push(this);
+            return play.call(this);
+          };
+        }""")
+        page.goto(url)
+        if url.endswith("/standalone.html"):
+            page.context.set_offline(True)
+        enter_campaign(page)
+        page.locator(".stage:enabled").click()
+        expect(page.locator("#field.rework-scene")).to_be_visible()
+        page.locator("#audio").click()
+        page.wait_for_function("playingMedia.filter(m => m.loop && !m.paused).length === 2", polling=50)
+        click_tile(page, 5, 5, 2, 4)
+        finish(page)
+        click_tile(page, 5, 5, 2, 3)
+        expect(page.locator("#fieldBanner")).to_contain_text("잠시 멈춰")
+        assert page.evaluate("playingMedia.every(media => media.paused)")
+        click_tile(page, 5, 5, 2, 3)
+        expect(page.locator("#logCount")).to_have_text("3건")
+        advance(page, 649)
+        expect(page.locator("#fieldBanner")).to_contain_text("잠시 멈춰")
+        advance(page, 1)
+        expect(page.locator("#fieldBanner")).to_contain_text("이동 중")
+        page.wait_for_function("playingMedia.filter(m => m.loop && !m.paused).length === 2", polling=50)
+        finish(page)
+
+        click_tile(page, 5, 5, 2, 2)
+        expect(page.locator("#fieldBanner")).to_contain_text("이동 중")
+        page.locator("#quitBattle").click()
+        advance(page, 10000)
+        expect(page.locator("#battleStats .stat").nth(2)).to_contain_text("2")
+        page.locator("#cancelQuit").click()
+        finish(page)
+        expect(page.locator("#battleStats .stat").nth(2)).to_contain_text("3")
+        click_tile(page, 5, 5, 1, 2)
+        page.locator("#quitBattle").click()
+        page.locator("#confirmQuit").click()
+        expect(page.locator("#modal h2")).to_have_text("작전 중단")
+        expect(page.locator("#modal .stat b")).to_have_text(["0 / 3", "22", "0", "22"])
+        page.locator("#review").click()
+        expect(page.locator(".stage:enabled")).to_have_count(0)
+    finally:
+        page.context.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
@@ -196,7 +284,8 @@ if __name__ == "__main__":
             verify_file_playback(browser, args.url)
         verify_denied_playback(browser, args.url)
         verify_shipped_audio(browser, args.url)
+        verify_hesitation_and_interrupt(browser, args.url)
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)
         browser.close()
-    print("PASS: three fields, survivor and memorial continuity, controls, markers, repeat losses, progression, endings and reset")
+    print("PASS: title and briefing, hesitation, mid-move interruption, three fields, roster continuity and three endings")

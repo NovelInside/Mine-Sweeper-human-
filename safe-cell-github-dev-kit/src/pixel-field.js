@@ -188,6 +188,14 @@ export function drawPixelActors(ctx, art, queueSize, movement, project, height, 
     sprite(ctx, art, actor.role, actor.pose, actor.x, actor.y, actor.scale, actor.returning);
 }
 
+export function drawTitleActors(ctx, art) {
+  const pose = { walking: false, direction: 'north' };
+  const { width, height } = ctx.canvas;
+  sprite(ctx, art, 'prisoner', pose, width * 0.65, height * 0.80, 1.37);
+  sprite(ctx, art, 'prisoner', pose, width * 0.69, height * 0.86, 1.48);
+  sprite(ctx, art, 'escort', pose, width * 0.75, height * 0.90, 1.51);
+}
+
 function strip(ctx, art, name, fraction, point, width, opacity) {
   if (fraction >= 1) return;
   const { frame: [w, h], count } = art.effects[name];

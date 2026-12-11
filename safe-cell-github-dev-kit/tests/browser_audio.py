@@ -4,7 +4,7 @@ import wave
 
 from playwright.sync_api import expect
 
-from game_frames import advance, click_tile, finish, install
+from game_frames import advance, click_tile, enter_campaign, finish, install
 
 
 def click_entry_tile(page, column):
@@ -20,6 +20,7 @@ def verify_file_playback(browser, url):
         fixture = data.getvalue()
 
     page = browser.new_page()
+    page.add_init_script("Math.random = () => 0.999999")
     try:
         page.route("**/assets/audio/tracks.js", lambda route: route.fulfill(
             content_type="text/javascript", body="""export const tracks = {
@@ -49,6 +50,7 @@ def verify_file_playback(browser, url):
             page.locator("#" + channel).evaluate("(s,v) => {s.value=v; s.dispatchEvent(new Event('input'));}", level)
         page.click("summary")
         assert page.evaluate("mediaPlays.map(m => [m.loop,m.volume])") == [[True, 0.2], [True, 0.4]]
+        enter_campaign(page)
         page.click(".stage:enabled")
         page.wait_for_function("mediaPlays.length === 3 && !mediaPlays[2].paused", polling=50)
         assert page.evaluate("mediaPlays.map(m => m.paused)") == [True, False, False]
@@ -71,6 +73,7 @@ def verify_file_playback(browser, url):
 
 def verify_shipped_audio(browser, url):
     page = browser.new_page()
+    page.add_init_script("Math.random = () => 0.999999")
     try:
         page.add_init_script("""window.mediaPlays = [];
           window.mediaErrors = [];
@@ -133,6 +136,7 @@ def verify_shipped_audio(browser, url):
         verify_loops(0, ("world_music.ogg", "world_wind.ogg"), (48, 24), [0.2, 0.4])
         expect(page.locator("#audioStatus")).to_contain_text("음악 20% · 재생 중")
         verify_source(2, "safe.ogg", 0.24, loop=False)
+        enter_campaign(page)
         page.click(".stage:enabled")
         verify_loops(3, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
         assert page.evaluate("mediaPlays.slice(0, 2).every(m => m.paused)")
@@ -164,6 +168,7 @@ def verify_shipped_audio(browser, url):
 
 def verify_denied_playback(browser, url):
     page = browser.new_page()
+    page.add_init_script("Math.random = () => 0.999999")
     try:
         page.add_init_script("""{
           const play = HTMLMediaElement.prototype.play;
