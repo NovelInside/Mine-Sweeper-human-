@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { stages } from '../src/maps.js';
 import {
@@ -11,7 +12,7 @@ import { createCampaign, openField, recordLoss, completeField } from '../src/cam
 import {
   startMovement,
   advanceMovement,
-  actorPositions, restingPose, restingTrail,
+  actorPositions, actorPoses, restingPose, restingTrail,
   prisonerAbsent,
 } from '../src/animation.js';
 
@@ -28,7 +29,10 @@ test('the campaign contains the three approved fields in south-to-north order', 
     ['내륙 산악지대', 7, 6],
     ['수도 방어선', 8, 8],
   ]);
-  assert.ok(stages.every((stage, i) => i === 0 || stage.y < stages[i - 1].y));
+  const { world: { nodes } } = JSON.parse(readFileSync(new URL('../assets/v03/manifest.json', import.meta.url)));
+  assert.deepEqual(nodes.map(({ name, width, height }) => [name, width, height]),
+    stages.map(({ name, width, height }) => [name, width, height]));
+  assert.ok(nodes.every((node, i) => i === 0 || node.y < nodes[i - 1].y));
 });
 
 test('one prisoner changes direction, revisits safety and cannot skip or wrap cells', () => {
@@ -112,37 +116,81 @@ function nextMovementEvent(movement) {
   assert.fail(`Movement did not complete phase ${movement.phase}`);
 }
 
-test('successive commands start at the resting feet and cover a tile in 2.5 seconds', () => {
+function advanceBy(movement, duration) {
+  let event;
+  while (duration > 0) {
+    const dt = Math.min(50, duration);
+    event = advanceMovement(movement, movement.lastFrame + dt);
+    duration -= dt;
+  }
+  return event;
+}
+
+test('direction changes preserve the resting feet and translating one tile takes 2.5 seconds', () => {
   const field = openField(createCampaign(), 0);
-  for (const target of [22,17,12,7,6,7]) {
+  const commands = [[22, 'north'], [17, 'north'], [12, 'north'], [7, 'north'],
+    [6, 'west'], [7, 'east'], [12, 'south']];
+  for (const [target, direction] of commands) {
+    const rest = restingPose(field);
     const movement = startMovement(field, target, 0, 1);
-    assert.deepEqual(actorPositions(movement), actorPositions(restingPose(field)));
-    const segments = movement.points.length - 1 - movement.start;
-    for (let t = 50; t <= segments * 2500; t += 50)
-      assert.equal(advanceMovement(movement,t), t === segments * 2500 ? 'arrived' : undefined);
+    assert.deepEqual(actorPositions(movement), actorPositions(rest));
+    const legs = movement.route.filter(leg => leg.start !== leg.end);
+    const tiles = movement.points.length - 1 - movement.start;
+    assert.equal(legs.reduce((ms, leg) => ms + leg.duration, 0), tiles * 2500);
+    if (actorPoses(rest).prisoner.direction !== direction) {
+      advanceBy(movement, 200);
+      const poses = actorPoses(movement);
+      assert.deepEqual(actorPositions(movement), actorPositions(rest));
+      assert.equal(poses.prisoner.direction, direction);
+      assert.equal(poses.escort.direction, actorPoses(rest).escort.direction);
+    }
+    assert.equal(nextMovementEvent(movement), 'arrived');
     revealTile(field, target);
     field.trail = restingTrail(movement.points);
     assert.deepEqual(actorPositions(movement), actorPositions(restingPose(field)));
+    assert.equal(actorPoses(restingPose(field)).prisoner.direction, direction);
   }
 });
 
-test('a suspended frame cannot skip a tile, and a loss holds the escort before a solo return', () => {
+test('loss holds 700 ms, then turns in place for 200 ms and retraces the escort path at 650 ms per tile', () => {
   const field = openField(createCampaign(), 0);
   const movement = startMovement(field, 21, 0, 1);
   advanceMovement(movement, 60000);
-  assert.ok(movement.progress > 0 && movement.progress < 0.1);
+  assert.equal(movement.progress, 0);
   assert.equal(nextMovementEvent(movement), 'arrived');
-  let now = movement.lastFrame;
   movement.phase = 'loss';
   movement.elapsed = 0;
-  const atLoss = actorPositions(movement);
-  for (let i = 0; i < 39; i++) advanceMovement(movement, (now += 50));
+  const atLoss = actorPositions(movement).escort;
+  const outboundFacing = actorPoses(movement).escort.direction;
+  advanceBy(movement, 699);
   assert.equal(movement.phase, 'loss');
-  assert.deepEqual(actorPositions(movement), atLoss);
-  advanceMovement(movement, (now += 50));
+  assert.deepEqual(actorPositions(movement).escort, atLoss);
+  assert.equal(actorPoses(movement).escort.direction, outboundFacing);
+  advanceBy(movement, 101);
   assert.equal(movement.phase, 'escortReturn');
   assert.ok(prisonerAbsent(movement));
-  assert.deepEqual(actorPositions(movement), atLoss);
-  assert.equal(nextMovementEvent(movement), 'finished');
+  assert.deepEqual(actorPositions(movement).escort, atLoss);
+  assert.equal(actorPoses(movement).escort.walking, false);
+  advanceBy(movement, 100);
+  assert.deepEqual(actorPositions(movement).escort, atLoss);
+  assert.equal(actorPoses(movement).escort.direction, 'south');
+
+  const expected = new Set(['south', 'east']);
+  let previous = actorPoses(movement).escort, result;
+  for (let i = 0; !result && i < 150; i++) {
+    result = advanceBy(movement, 25);
+    const escort = actorPoses(movement).escort;
+    const dx = escort.x - previous.x, dy = escort.y - previous.y;
+    assert.ok(Math.hypot(dx, dy) <= 25 / 650 + 1e-8);
+    if (Math.hypot(dx, dy) > 1e-8 && escort.walking && escort.direction === previous.direction) {
+      const direction = Math.abs(dx) > Math.abs(dy)
+        ? (dx > 0 ? 'east' : 'west') : (dy > 0 ? 'south' : 'north');
+      assert.equal(escort.direction, direction);
+      expected.delete(direction);
+    }
+    previous = escort;
+  }
+  assert.equal(result, 'finished');
+  assert.equal(expected.size, 0);
   assert.deepEqual(actorPositions(movement).escort, actorPositions(restingPose(field)).escort);
 });

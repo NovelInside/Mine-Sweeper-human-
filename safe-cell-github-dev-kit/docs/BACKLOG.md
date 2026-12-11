@@ -15,4 +15,5 @@ Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and
 | GAME-02 | Continuous exploration and a three-stage land campaign | 5×5 southern border, 7×6 inland mountains and 8×8 capital defense line. Verify increasing maze complexity, survivor continuity, final memorial and both builds. Creator play review pending | MAP-01, ANIM-01, AUD-02 |
 | SLICE-01 | Polish first battlefield | End-to-end playtest and creator approval | MAP-01, ANIM-01, AUD-02 |
 | CAMP-01 | Integrate the creator-provided regional map image | Show the land corridor and border between the two fictional countries. Verify stage markers and navigation | GAME-02, SLICE-01 |
-| QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | CAMP-01 |
+| ASSET-03 | Integrate ART-V03 in the three-stage campaign | Operation map and three field captures, four directional poses, north walk cycle, timed escort return and ground effects. Creator play review pending | CAMP-01, GAME-02, ART-02 |
+| QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | ASSET-03 |

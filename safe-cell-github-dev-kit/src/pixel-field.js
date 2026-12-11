@@ -1,10 +1,56 @@
-import { actorPositions, prisonerAbsent, isWalking } from './animation.js';
+import { actorPoses, positionAt, prisonerAbsent } from './animation.js';
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   return canvas;
+}
+
+function cover(c, image, x, y, width, height) {
+  const scale = Math.max(width / image.width, height / image.height);
+  const w = width / scale, h = height / scale;
+  c.drawImage(image, (image.width - w) / 2, (image.height - h) / 2, w, h, x, y, width, height);
+}
+
+function paintBoundary(ctx, image, project, column, side) {
+  const { width, height } = ctx.canvas;
+  const layer = surface(width, height).getContext('2d');
+  const top = 135, bottom = 627;
+  const north = project(0, 0).y;
+  const row = project(0, 1).y - north;
+  const start = project(column, (top - north) / row).x + side * 18;
+  const end = project(column, (bottom - north) / row).x + side * 18;
+  const far = side < 0 ? 0 : width;
+  const inner = side < 0 ? Math.max(start, end) : Math.min(start, end);
+  layer.save();
+  layer.beginPath();
+  layer.moveTo(far, top);
+  layer.lineTo(start, top);
+  layer.lineTo(end, bottom);
+  layer.lineTo(far, bottom);
+  layer.closePath();
+  layer.clip();
+  layer.imageSmoothingEnabled = false;
+  cover(layer, image, Math.min(far, inner), top, Math.abs(far - inner), bottom - top);
+  layer.globalCompositeOperation = 'destination-in';
+  const fade = layer.createLinearGradient(0, top, 0, bottom);
+  fade.addColorStop(0, '#0000');
+  fade.addColorStop(0.22, '#000');
+  fade.addColorStop(0.76, '#000');
+  fade.addColorStop(1, '#0000');
+  layer.fillStyle = fade;
+  layer.fillRect(0, top, width, bottom - top);
+  layer.restore();
+  // Feather the grid-facing edge while keeping every scenic pixel outside the playable grid.
+  layer.globalCompositeOperation = 'destination-out';
+  const middle = (start + end) / 2;
+  const seam = layer.createLinearGradient(middle + side * 65, 0, middle - side * 8, 0);
+  seam.addColorStop(0, '#0000');
+  seam.addColorStop(1, '#000');
+  layer.fillStyle = seam;
+  layer.fillRect(0, 0, width, height);
+  ctx.drawImage(layer.canvas, 0, 0);
 }
 
 // Paint a flat texture atlas, then project its scanlines onto the same north-up plane
@@ -34,13 +80,15 @@ export function paintPixelGround(ctx, images, random, project, { width: W, heigh
     }
   }
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(images.horizon, 0, 0, ctx.canvas.width, north);
+  cover(ctx, images.horizon, 0, 0, ctx.canvas.width, north);
   for (let y = north; y < ctx.canvas.height; y++) {
     const row = (y - north) / rowHeight;
     const left = project(-margin, firstRow + row).x;
     const right = project(W + margin, firstRow + row).x;
     ctx.drawImage(atlas, 0, Math.floor(row * tileSize), atlas.width, 1, left, y, right - left, 1);
   }
+  paintBoundary(ctx, images.left, project, 0, -1);
+  paintBoundary(ctx, images.right, project, W, 1);
   // A low perimeter outside the playable grid frames the southern assembly area.
   for (const start of [58, 734]) {
     for (let i = 0; i < 5; i++) ctx.drawImage(images.sandbags, start + i * 42, 614, 42, 18);
@@ -86,51 +134,68 @@ export function makeGrid(width, height, project, { width: W, height: H }) {
   return layer;
 }
 
-function walkFrame(art, movement, escort = false) {
-  if (!isWalking(movement)) return null;
-  const beat = Math.floor(movement.progress * art.frame.walk_frames);
-  return (beat + Number(escort)) % art.frame.walk_frames;
-}
-
-function sprite(c, art, role, frame, x, y, scale) {
-  const { width, height, pivot } = art.frame;
-  const sheet = art.images[role + (frame === null ? 'Idle' : 'Walk')];
+function sprite(c, art, role, pose, x, y, scale) {
+  const { width, height, pivot, walk_frames } = art.frame;
+  const northWalk = pose.walking && pose.direction === 'north';
+  const frame = northWalk ? Math.floor(pose.distance * walk_frames + (role === 'escort' ? 1 : 0)) : 0;
+  const index = (frame % walk_frames + walk_frames) % walk_frames;
+  const sheet = art.images[role + (northWalk ? 'Walk' : pose.direction)];
   c.drawImage(
-    sheet,
-    (frame ?? 0) * width,
-    0,
-    width,
-    height,
-    Math.round(x - pivot[0] * scale),
-    Math.round(y - pivot[1] * scale),
-    Math.round(width * scale),
-    Math.round(height * scale),
+    sheet, index * width, 0, width, height,
+    x - pivot[0] * scale, y - pivot[1] * scale, width * scale, height * scale,
   );
 }
 
-export function drawPixelActors(ctx, art, queueSize, movement, project, depthOffset) {
+export function drawPixelActors(ctx, art, queueSize, movement, project, depthOffset, firstField) {
   ctx.imageSmoothingEnabled = false;
   const absent = prisonerAbsent(movement);
   const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
-  for (let j = 0; j < waiting; j++) {
-    sprite(ctx, art, 'prisoner', null, 160 + j * 31, 659, 0.72);
+  const north = { direction: 'north' };
+  for (let j = 0; j < waiting; j++)
+    sprite(ctx, art, 'prisoner', north, 160 + j * 31, 659, firstField ? 0.72 : 0.37);
+  sprite(ctx, art, 'escort', north, 675, 660, firstField ? 0.82 : 0.44);
+  const actors = Object.entries(actorPoses(movement)).sort((a, b) => a[1].y - b[1].y);
+  for (const [role, pose] of actors) {
+    if (role === 'prisoner' && (absent || !queueSize)) continue;
+    const p = project(pose.x, pose.y);
+    const depth = pose.y + depthOffset;
+    const scale = firstField
+      ? (role === 'escort' ? 0.6 : 0.65) + depth * 0.028
+      : ((role === 'escort' ? 0.82 : 0.78) + depth * 0.035) * 0.43;
+    sprite(ctx, art, role, pose, p.x, p.y, scale);
   }
-  sprite(ctx, art, 'escort', null, 675, 660, 0.82);
-  const { prisoner, escort } = actorPositions(movement);
-  const p = project(prisoner.x, prisoner.y);
-  const e = project(escort.x, escort.y);
-  const drawPrisoner = () => {
-    if (!absent && queueSize)
-      sprite(ctx, art, 'prisoner', walkFrame(art, movement), p.x, p.y, 0.65 + (prisoner.y + depthOffset) * 0.028);
-  };
-  const drawEscort = () =>
-    sprite(ctx, art, 'escort', walkFrame(art, movement, true), e.x, e.y, 0.6 + (escort.y + depthOffset) * 0.028);
-  if (e.y < p.y) {
-    drawEscort();
-    drawPrisoner();
-  } else {
-    drawPrisoner();
-    drawEscort();
+}
+
+function strip(ctx, art, name, fraction, point, width, opacity) {
+  if (fraction >= 1) return;
+  const { frame: [w, h], count } = art.effects[name];
+  const scale = width / w;
+  const index = Math.floor(fraction * count);
+  ctx.globalAlpha = opacity * (1 - fraction * 0.65);
+  // The source strips all have six transparent pixels below the ground line.
+  ctx.drawImage(art.images[name], w * index, 0, w, h,
+    point.x - width / 2, point.y - (h - 6) * scale, width, h * scale);
+  ctx.globalAlpha = 1;
+}
+
+export function drawPixelEffects(ctx, art, movement, project) {
+  if (!movement.route) return;
+  if (prisonerAbsent(movement)) {
+    const impact = movement.points.at(-1);
+    const point = project(impact.x, impact.y);
+    strip(ctx, art, 'blast', movement.elapsed / 360, point, 46, 0.48);
+    strip(ctx, art, 'smoke', movement.elapsed / 680, point, 54, 0.68);
+  }
+  const sign = movement.phase === 'escortReturn' ? -1 : 1;
+  for (const [role, pose] of Object.entries(actorPoses(movement))) {
+    if (!pose.walking) continue;
+    const progress = pose.distance * sign * 2;
+    const fraction = progress - Math.floor(progress);
+    const start = movement.route[movement.leg].start + pose.distance - movement.progress;
+    const contact = Math.max(sign * start, sign * pose.distance - fraction / 2);
+    const footfall = positionAt(movement, contact * sign);
+    const point = project(footfall.x + (role === 'escort' ? 0.45 : 0), footfall.y);
+    strip(ctx, art, 'dust', fraction, point, 18, 0.42);
   }
 }
 
@@ -138,7 +203,7 @@ export function makeCloseupBackground(images) {
   const layer = surface(540, 210);
   const c = layer.getContext('2d');
   c.imageSmoothingEnabled = false;
-  c.drawImage(images.horizon, 0, 0, 540, 84);
+  cover(c, images.horizon, 0, 0, 540, 84);
   c.fillStyle = c.createPattern(images.soil, 'repeat');
   c.fillRect(0, 84, 540, 126);
   return layer;
@@ -147,7 +212,8 @@ export function makeCloseupBackground(images) {
 export function drawPixelCloseup(ctx, art, background, movement) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(background, 0, 0);
+  const { prisoner, escort } = actorPoses(movement);
   if (!prisonerAbsent(movement))
-    sprite(ctx, art, 'prisoner', walkFrame(art, movement), 298, 155, 1.75);
-  sprite(ctx, art, 'escort', walkFrame(art, movement, true), 203, 202, 1.8);
+    sprite(ctx, art, 'prisoner', prisoner, 298, 155, 1.75);
+  sprite(ctx, art, 'escort', escort, 203, 202, 1.8);
 }

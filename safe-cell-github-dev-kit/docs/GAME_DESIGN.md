@@ -17,13 +17,13 @@
 
 Every surviving prisoner keeps their name, age, ID and place in the queue. Clearing either of the first two fields appends newly captured prisoners behind the survivors. At the third clearance the roster is final. The ending carries the cumulative memorial, and deceased prisoners remain out of the queue.
 
-The regional map uses the existing canvas artwork and stage markers pending the creator's map image.
+The regional map uses the supplied ART-V03 illustration. Stage markers and hit testing share normalized image coordinates.
 
 ## GAME-02 exploration
 
 A prisoner enters on any southern tile. After a safe arrival the same prisoner waits on that tile. Each order moves one orthogonal step, including backtracking through a confirmed safe tile. Returning to the world map preserves the active position. Reaching a safe northern tile clears the field. A loss ends that prisoner's exploration. The escort returns in silence and the next prisoner starts at the southern assembly point with previous discoveries visible.
 
-Each field has an authored hidden layout with a connected south-to-north solution. Later fields have more junctions and interior dead ends. The renderer keeps a common ground scale and places scenery outside the grid. At normal speed each ground tile takes 2.5 seconds. The six north-facing poses follow distance traveled.
+Each field has an authored hidden layout with a connected south-to-north solution. Later fields have more junctions and interior dead ends. The renderer keeps a common ground scale and places scenery outside the grid. At normal speed each ground tile takes 2.5 seconds. Six northbound walk frames follow distance traveled. Other directions use static poses that face the direction of travel. On loss, the escort holds for 0.7 seconds, turns in 0.2 seconds, then retraces the route at 0.65 seconds per tile. Audio remains silent until the escort returns.
 
 ## Other design targets
 - Preserve cumulative names and losses. No death bonuses, celebratory effects or score for casualties. Final screen contrasts operation status with human consequences.

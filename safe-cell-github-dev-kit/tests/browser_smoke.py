@@ -1,6 +1,7 @@
 """Exercise the shipped UI. Usage: python tests/browser_smoke.py <url> [--captures DIR]"""
 import argparse
 import shutil
+import json
 from pathlib import Path
 from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
 from game_frames import advance, finish, install
@@ -35,6 +36,17 @@ def play(page, url, captures):
             find("#" + canvas_id).screenshot(path=captures / (name + ".png"))
 
     width, height = 5, 5
+    manifest = Path(__file__).resolve().parents[1] / "assets/v03/manifest.json"
+    nodes = json.loads(manifest.read_text())["world"]["nodes"]
+
+    def map_click(index):
+        canvas = find("#worldCanvas")
+        expect(canvas).to_have_class("regional-art")
+        box = canvas.bounding_box()
+        assert abs(box["width"] / box["height"] - 1.5) < 0.005
+        node = nodes[index]
+        page.mouse.click(box["x"] + node["x"] * box["width"],
+                         box["y"] + node["y"] * box["height"])
 
     def tile(col, row, button="left"):
         canvas = find("#field")
@@ -47,7 +59,10 @@ def play(page, url, captures):
     expect(find(".stage b")).to_have_text(["남부 국경", "내륙 산악지대", "수도 방어선"])
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
-    capture("worldCanvas", "world")
+    expect(find("#worldCanvas")).to_have_class("regional-art")
+    capture("worldCanvas", "operation-map")
+    map_click(2)
+    expect(find("#world")).to_be_visible()
     find("summary").click()
     for channel, keys, value in [("music", ("Home", "ArrowRight"), "1%"),
                                  ("ambience", ("End", "ArrowLeft"), "99%"),
@@ -62,16 +77,11 @@ def play(page, url, captures):
     previous_prisoner = None
     fields = [(5, 5), (7, 6), (8, 8)]
     for stage, (width, height) in enumerate(fields):
+        map_click(stage)
+        expect(find("#field.pixel-art")).to_be_visible()
+        advance(page, 32)
+        capture("field", ("01-southern-border", "02-inland-mountains", "03-capital-defenses")[stage])
         if stage == 0:
-            box = find("#worldCanvas").bounding_box()
-            page.mouse.click(box["x"] + 466 / 1000 * box["width"],
-                             box["y"] + 523 / 650 * box["height"])
-        else:
-            find(f'[data-stage="{stage}"]').click()
-        if stage == 0:
-            advance(page, 32)
-            capture("field", "field")
-            capture("closeup", "closeup")
             for speed in (2, 4, 1):
                 find("#speed").click()
                 expect(find("#speed")).to_have_text(f"속도 {speed}×")
@@ -86,7 +96,7 @@ def play(page, url, captures):
             advance(page, 320)
             expect(find("#cameraLabel")).to_contain_text("이동")
             tile(2, 4)
-            advance(page, 7300)
+            advance(page, 8050)
             expect(find("#cameraLabel")).to_contain_text("신호 끊김")
             expect(find("#back")).to_be_disabled()
             expect(find("#logCount")).to_have_text("4건")

@@ -5,6 +5,7 @@ import {
   paintPixelGround,
   makeGrid,
   drawPixelActors,
+  drawPixelEffects,
   drawPixelCloseup,
   makeCloseupBackground,
 } from './pixel-field.js';
@@ -84,14 +85,20 @@ export function createRenderer(canvas, map, close) {
   function buildTerrain(field, art) {
     W = field.width;
     H = field.height;
-    activeArt = art && art.id === stages[field.index].art ? art : null;
+    const prefix = art?.world.nodes[field.index].backgroundPrefix;
+    activeArt = prefix ? { ...art, images: {
+      ...art.images,
+      horizon: art.images[prefix + 'horizon'],
+      left: art.images[prefix + 'left'],
+      right: art.images[prefix + 'right'],
+    } } : null;
     canvas.classList.toggle('pixel-art', Boolean(activeArt));
     close.classList.toggle('pixel-art', Boolean(activeArt));
     ctx.imageSmoothingEnabled = cc.imageSmoothingEnabled = !activeArt;
     if (activeArt) {
-      paintPixelGround(tc, art.images, rng(field.seed), proj, field);
+      paintPixelGround(tc, activeArt.images, rng(field.seed), proj, field);
       grid = makeGrid(terrain.width, terrain.height, proj, field);
-      closeupBackground ??= makeCloseupBackground(art.images);
+      closeupBackground = makeCloseupBackground(activeArt.images);
       return;
     }
     buildLegacyTerrain(field);
@@ -343,8 +350,10 @@ export function createRenderer(canvas, map, close) {
       }
     }
     const pose = animation ?? restingPose(field);
-    if (activeArt) drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, 10 - H);
-    else drawLegacyActors(campaign, pose);
+    if (activeArt) {
+      drawPixelEffects(ctx, activeArt, pose, proj);
+      drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, 10 - H, field.index === 0);
+    } else drawLegacyActors(campaign, pose);
     let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
     vig.addColorStop(0, '#0000');
     vig.addColorStop(1, '#0b100b65');
@@ -466,12 +475,12 @@ export function createRenderer(canvas, map, close) {
     }
     c.restore();
   }
-  function drawCloseup(_now, animation) {
+  function drawCloseup(animation) {
     let c = cc,
       a = animation,
       walking = isWalking(a),
       loss = prisonerAbsent(a),
-      ret = a?.phase === 'return' || a?.phase === 'escortReturn',
+      ret = a.phase === 'escortReturn',
       phase = walking ? a.progress * Math.PI * 2 : 0;
     if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation);
     else drawLegacyCloseup(c, walking, ret, loss, phase);
@@ -488,13 +497,9 @@ export function createRenderer(canvas, map, close) {
     v.addColorStop(1, '#10161099');
     c.fillStyle = v;
     c.fillRect(0, 0, 540, 210);
-    return loss
-      ? '현장 기록 / 신호 끊김'
-      : walking
-        ? ret
-          ? '현장 기록 / 귀환'
-          : '현장 기록 / 이동'
-        : '현장 기록 / 대기';
+    if (ret) return '현장 기록 / 귀환';
+    if (loss) return '현장 기록 / 신호 끊김';
+    return walking ? '현장 기록 / 이동' : '현장 기록 / 대기';
   }
 
   function drawLegacyCloseup(c, walking, ret, loss, phase) {
@@ -529,132 +534,56 @@ export function createRenderer(canvas, map, close) {
     drawSideFigure(c, 192, 186, true, phase + 0.7, walking, ret);
   }
 
-  // Existing atlas styling for the land corridor shown on the campaign map.
-  function drawWorld(campaign) {
-    const c = mc,
-      r = rng(9024);
-    c.fillStyle = '#525d45';
-    c.fillRect(0, 0, 1000, 650);
-    for (let x = 0; x < 1000; x += 50) line(c, x, 0, x, 650, '#6f8e7c12');
-    for (let y = 0; y < 650; y += 50) line(c, 0, y, 1000, y, '#6f8e7c12');
-    for (let z = 0; z < 5; z++) {
-      let yy = 60 + z * 114,
-        pts = [
-          { x: 0, y: yy - 125 },
-          { x: 1000, y: yy - 125 },
-        ];
-      for (let x = 1000; x >= 0; x -= 50)
-        pts.push({ x, y: yy + 55 + Math.sin(x * 0.023 + z) * 25 + r() * 15 });
-      poly(c, pts, ['#6a6750', '#545d46', '#62654b', '#505a44', '#62684e'][z], '#a0a48948');
-    }
-    for (let k = 0; k < 9500; k++) {
-      let x = r() * 1000,
-        y = r() * 650;
-      c.fillStyle = r() < 0.5 ? '#0e1b1630' : '#d1c9a31b';
-      c.fillRect(x, y, 1 + r() * 2, 1 + r() * 2);
-    }
-    for (let k = 0; k < 92; k++) {
-      let x = 20 + r() * 960,
-        y = 45 + r() * 550;
-      if (r() < 0.62) {
-        let h = 4 + r() * 13;
-        poly(
-          c,
-          [
-            { x: x - 7, y },
-            { x, y: y - h },
-            { x: x + 8, y },
-          ],
-          '#323f31',
-          '#78816a50',
-        );
-        line(c, x, y - h, x + 2, y, '#8e9375', 0.8);
-      } else ellipse(c, x, y, 3, 2, '#344c38');
-    }
-    c.beginPath();
-    c.moveTo(401, 15);
-    c.bezierCurveTo(435, 170, 350, 210, 380, 310);
-    c.bezierCurveTo(410, 400, 350, 460, 402, 600);
-    c.strokeStyle = '#7a9b8f';
-    c.lineWidth = 3;
-    c.stroke();
-    c.beginPath();
-    c.moveTo(680, 52);
-    c.bezierCurveTo(625, 150, 665, 240, 619, 345);
-    c.bezierCurveTo(605, 433, 635, 485, 565, 582);
-    c.strokeStyle = '#8ca39780';
-    c.lineWidth = 2;
-    c.stroke();
-    const borderY = stages[0].y;
-    c.setLineDash([8, 6]);
-    line(c, 0, borderY, 1000, borderY, '#d3c798aa', 1.4);
-    c.setLineDash([]);
+  function mapNodes(art) {
+    return art?.world.nodes.map(({ x, y }) => ({ x: x * map.width, y: y * map.height })) ?? [];
+  }
+
+  function hitStage(point, art) {
+    return mapNodes(art).findIndex(node => Math.hypot(point.x - node.x, point.y - node.y) < 42);
+  }
+
+  function drawWorld(campaign, art) {
+    const c = mc;
+    const nodes = mapNodes(art);
+    map.classList.toggle('regional-art', Boolean(art));
+    c.fillStyle = '#283228';
+    c.fillRect(0, 0, map.width, map.height);
+    if (!art) return;
+    c.drawImage(art.images.world, 0, 0, map.width, map.height);
     c.textAlign = 'center';
-    c.font = '10px monospace';
-    c.fillStyle = '#b9bea28c';
-    c.fillText('ALLIED COUNTRY', 477, 571);
-    c.fillText('OPPOSING COUNTRY', 489, 271);
-    c.fillText('LAND BORDER', 866, borderY - 10);
-    c.textAlign = 'left';
-    c.fillStyle = '#9aac94';
-    c.font = '10px monospace';
-    c.fillText('ARCHIVE / REGIONAL THEATER', 22, 28);
-    c.fillText('MAP NO. 001', 22, 43);
-    line(c, 912, 100, 912, 43, '#adb5a0', 1.2);
-    poly(
-      c,
-      [
-        { x: 912, y: 32 },
-        { x: 906, y: 47 },
-        { x: 918, y: 47 },
-      ],
-      '#adb5a0',
-    );
-    c.textAlign = 'center';
-    c.fillText('N', 912, 25);
-    line(c, 910, 70, 939, 70, '#adb5a0');
-    line(c, 883, 70, 910, 70, '#adb5a0');
     for (let i = 0; i < stages.length - 1; i++) {
-      let a = stages[i],
-        b = stages[i + 1];
+      const a = nodes[i], b = nodes[i + 1];
       c.setLineDash([6, 8]);
-      line(c, a.x, a.y, b.x, b.y, i < campaign.completed ? '#b3cb9a' : '#c6c2a065', 2);
+      line(c, a.x, a.y, b.x, b.y, i < campaign.completed ? '#d2dfbc' : '#e5d3a3b8', 3);
       c.setLineDash([]);
     }
     for (let i = 0; i < stages.length; i++) {
-      let s = stages[i],
+      const s = nodes[i],
         active = i === campaign.completed && !campaign.ended,
         done = i < campaign.completed,
         clr = done ? '#aac997' : active ? '#ebd08b' : '#8b9a84';
-      ellipse(c, s.x, s.y, 25, 25, '#101a16aa');
+      ellipse(c, s.x, s.y, 35, 35, '#101a16aa');
       c.beginPath();
-      c.arc(s.x, s.y, 22, 0, Math.PI * 2);
+      c.arc(s.x, s.y, 30, 0, Math.PI * 2);
       c.lineWidth = active ? 3 : 1.3;
       c.strokeStyle = clr;
       c.stroke();
-      ellipse(c, s.x, s.y, 15, 15, active ? '#bca76d' : done ? '#5f8058' : '#4b5c4a');
-      c.font = 'bold 13px monospace';
+      ellipse(c, s.x, s.y, 23, 23, active ? '#bca76d' : done ? '#5f8058' : '#4b5c4a');
+      c.font = 'bold 19px monospace';
       c.textAlign = 'center';
       c.fillStyle = active ? '#20251c' : '#dae0c7';
-      c.fillText(done ? '✓' : pad(i + 1), s.x, s.y + 4);
-      let w = 142,
-        lx = i % 2 ? s.x + 31 : s.x - w - 31;
-      let ly = s.y - 13;
+      c.fillText(done ? '✓' : pad(i + 1), s.x, s.y + 6);
+      const w = 204;
+      const lx = i % 2 ? s.x + 45 : s.x - w - 45;
+      const ly = s.y - 19;
       c.fillStyle = '#18251eea';
-      c.fillRect(lx, ly, w, 28);
+      c.fillRect(lx, ly, w, 38);
       c.strokeStyle = clr + '85';
-      c.strokeRect(lx, ly, w, 28);
-      c.font = 'bold 13px sans-serif';
+      c.strokeRect(lx, ly, w, 38);
+      c.font = 'bold 20px sans-serif';
       c.fillStyle = clr;
-      c.fillText(s.name, lx + w / 2, ly + 18);
+      c.fillText(stages[i].name, lx + w / 2, ly + 26);
     }
-    c.textAlign = 'left';
-    c.font = '10px monospace';
-    c.fillStyle = '#a0b09b';
-    c.fillText('NO SCALE / ILLUSTRATIVE MAP', 20, 600);
-    line(c, 20, 612, 115, 612, '#a0b09b');
-    line(c, 20, 608, 20, 616, '#a0b09b');
-    line(c, 115, 608, 115, 616, '#a0b09b');
   }
-  return { buildTerrain, drawField, drawCloseup, drawWorld };
+  return { buildTerrain, drawField, drawCloseup, drawWorld, hitStage };
 }

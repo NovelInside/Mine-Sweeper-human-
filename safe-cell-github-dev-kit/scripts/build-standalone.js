@@ -1,18 +1,19 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { extname } from 'node:path';
+import { artCatalog } from '../src/art-catalog.js';
 import { tracks } from '../assets/audio/tracks.js';
 
 const html = await readFile('index.html', 'utf8');
 const css = await readFile('style.css', 'utf8');
 const license = await readFile('LICENSE', 'utf8');
 // The offline release carries only the PNGs referenced by playable art sets.
-const manifest = JSON.parse(await readFile('assets/manifest.json', 'utf8'));
-for (const images of Object.values(manifest.fields)) {
-  for (const [role, path] of Object.entries(images)) {
-    const png = await readFile(`assets/${path}`);
-    images[role] = `data:image/png;base64,${png.toString('base64')}`;
-  }
+const manifest = artCatalog(...await Promise.all(
+  ['manifest.json', 'v03/manifest.json'].map(async path => JSON.parse(await readFile('assets/' + path, 'utf8'))),
+));
+for (const [role, path] of Object.entries(manifest.images)) {
+  const png = await readFile(`assets/${path}`);
+  manifest.images[role] = `data:image/png;base64,${png.toString('base64')}`;
 }
 // Keep configured audio files available when the standalone game runs offline.
 const audio = structuredClone(tracks);

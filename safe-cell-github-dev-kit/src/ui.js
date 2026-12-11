@@ -26,6 +26,7 @@ function coords(e, el) {
 
 export function createUI({
   enterStage,
+  stageAt,
   click,
   addFlag,
   setHover,
@@ -152,7 +153,7 @@ export function createUI({
   });
   map.addEventListener('click', (e) => {
     let p = coords(e, map);
-    let i = stages.findIndex((s) => Math.hypot(p.x - s.x, p.y - s.y) < 32);
+    const i = stageAt(p);
     if (i >= 0) enterStage(i);
   });
   function showMute() {
