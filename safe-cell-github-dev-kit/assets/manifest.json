@@ -1,0 +1,23 @@
+{
+  "status": "draft_cropped_from_generated_concept",
+  "camera": "south, fixed north-up three-quarter view",
+  "character_frame": {
+    "width": 64,
+    "height": 96,
+    "pivot": [
+      32,
+      90
+    ],
+    "walk_frames": 6,
+    "directions": [
+      "north"
+    ],
+    "suggested_frame_ms": 140
+  },
+  "terrain": {
+    "width": 64,
+    "height": 64,
+    "hazards_hidden_until_revealed": true
+  },
+  "backgrounds": "decorative horizon strips, not full board backgrounds"
+}
