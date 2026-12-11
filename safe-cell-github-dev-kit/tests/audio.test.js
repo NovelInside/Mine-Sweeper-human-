@@ -5,7 +5,7 @@ import { GameAudio } from '../src/audio.js';
 const catalog = {
   world: { music: 'map.ogg', ambience: 'wind.ogg' },
   field: { music: 'field.ogg', ambience: 'wind.ogg' },
-  effects: { step: 'step.wav' },
+  effects: { step: 'step.wav', explosion: 'blast.ogg', gunshot: 'gunshot.ogg', fear: 'fear.ogg' },
 };
 
 function mixer() {
@@ -85,11 +85,13 @@ test('late cue events cannot restart or remove a replacement after mute', () => 
   first.onerror();
   first.onended();
   assert.equal(audio.effects.get('step').media, created.at(-1));
-  let fallbackCalls = 0;
-  audio.synth = () => fallbackCalls++;
-  created.at(-1).onerror();
-  created.at(-1).onerror();
-  assert.equal(fallbackCalls, 1);
+  const replacement = created.at(-1);
+  const count = created.length;
+  replacement.onerror();
+  replacement.onerror();
+  assert.equal(created.length, count);
+  assert.equal(audio.effects.has('step'), false);
+  assert.match(audio.diagnosticText(), /step.wav · 재생 실패/);
 });
 
 test('invalid or unavailable storage allows play with sane volume defaults', (t) => {
@@ -142,4 +144,27 @@ test('diagnostics distinguish a rejected start, decoder failure and successful r
   assert.match(audio.diagnosticText(), /디코딩 오류/);
   audio.setMuted(true);
   assert.equal(audio.diagnosticText(), '음소거');
+});
+
+
+test('a failed explosion uses the gunshot once, then gives way to fear and silence', () => {
+  const { audio, created } = mixer();
+  audio.unlock();
+  audio.playIncident();
+  const blast = created.at(-1);
+  assert.equal(blast.path, 'blast.ogg');
+  blast.error = { code: 3 };
+  blast.onerror();
+  const shot = created.at(-1);
+  assert.equal(shot.path, 'gunshot.ogg');
+  blast.onerror();
+  assert.equal(created.at(-1), shot);
+  audio.advanceIncident(230);
+  assert.equal(shot.pauses, 1);
+  const fear = created.at(-1);
+  assert.equal(fear.path, 'fear.ogg');
+  audio.advanceIncident(650);
+  assert.equal(fear.pauses, 1);
+  assert.equal(audio.effects.size, 0);
+  assert.equal(audio.loops.size, 0);
 });

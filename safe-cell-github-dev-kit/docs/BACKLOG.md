@@ -1,6 +1,6 @@
 # Backlog
 
-Release candidate: the three-field campaign, full scenes, narrative and built-in audio are integrated. Rows below record the acceptance criteria at each milestone. Final creator play/listening review, merge and verification on the public Pages site are pending.
+Release candidate: the three-field campaign, full scenes, narrative and built-in audio are integrated. Rows below record the acceptance criteria at each milestone. RELEASE-01 is merged. The creator audio follow-up supplies the nine tracks for the downloadable build. Public Pages setup and verification are pending.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
@@ -21,3 +21,4 @@ Release candidate: the three-field campaign, full scenes, narrative and built-in
 | PRESENTATION-FINAL | Mountain full scene, scene audio and local Ogg audition | Check the 7×6 projection, start gesture, sound cues and silence, one-shot ending, and local-only playback in both builds. Creator review pending | ART-REWORK, NARRATIVE-01, AUD-02 |
 | RELEASE-01 | Capital full scene, final credits and distributable game | 8×8 grid, clicks, feet and impact on the capital avenue; both builds play the campaign with original audio. Pages artifact tested under the project path | PRESENTATION-FINAL, ART-CAPITAL |
 | QA-01 | Release testing and publication | Local Chromium and unit checks complete. After creator approval and merge, publish the tested artifact and verify the live Pages URL | RELEASE-01 |
+| RELEASE-01 audio follow-up | Replace temporary audio with the nine creator uploads | Confirm redistribution rights, check automatic audio and the offline build, preserve mixer and loss silence | RELEASE-01 |

@@ -138,7 +138,6 @@ export class GameAudio {
 
   unlock() {
     this.unlocked = true;
-    if (this.context?.state === 'suspended') this.context.resume().catch(() => {});
     this.syncLoops();
     this.onStatus?.();
   }
@@ -157,7 +156,6 @@ export class GameAudio {
     this.settings[channel] = Math.max(0, Math.min(1, level));
     this.save();
     if (channel === 'sfx') {
-      if (this.sfxGain) this.sfxGain.gain.value = this.settings.sfx;
       for (const cue of this.effects.values()) {
         if (cue.media) cue.media.volume = this.settings.sfx;
       }
@@ -263,10 +261,10 @@ export class GameAudio {
     const local = this.localPath(`${kind}.ogg`) ??
       (kind === 'explosion' ? this.localPath('gunshot.ogg') : undefined);
     const path = local ?? this.catalog.effects[kind];
-    if (!path) {
-      this.synth(kind);
-      return;
-    }
+    if (path) this.playCue(kind, path, duringIncident);
+  }
+
+  playCue(kind, path, duringIncident) {
     const media = this.media(path);
     const cue = { media, stop: () => media.pause() };
     this.effects.set(kind, cue);
@@ -284,50 +282,16 @@ export class GameAudio {
       if (this.effects.get(kind) !== cue) return;
       this.effects.delete(kind);
       media.pause();
-      if (this.noteFailure(kind, path, media, error)) this.playEffect(kind, duringIncident);
-      else this.synth(kind);
+      this.report('sfx', '오류');
+      if (this.noteFailure(kind, path, media, error)) {
+        this.playEffect(kind, duringIncident);
+      } else if (kind === 'explosion' && error?.name !== 'NotAllowedError' &&
+        path === this.catalog.effects.explosion && this.catalog.effects.gunshot &&
+        path !== this.catalog.effects.gunshot) {
+        this.playCue(kind, this.catalog.effects.gunshot, duringIncident);
+      }
     };
     media.onerror = fallback;
     media.play().then(media.onplaying, fallback);
-  }
-
-  synth(kind) {
-    if (kind !== 'step' && kind !== 'safe') return;
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    if (!this.context) {
-      try {
-        this.context = new AudioContext();
-      } catch {
-        return;
-      } // Audio output is optional, including when a device is unavailable.
-      this.sfxGain = this.context.createGain();
-      this.sfxGain.connect(this.context.destination);
-    }
-    if (this.context.state === 'suspended') this.context.resume().catch(() => {});
-    this.sfxGain.gain.value = this.settings.sfx;
-    const t = this.context.currentTime;
-    const oscillator = this.context.createOscillator();
-    const envelope = this.context.createGain();
-    oscillator.frequency.setValueAtTime(kind === 'safe' ? 310 : 120, t);
-    oscillator.frequency.exponentialRampToValueAtTime(kind === 'safe' ? 260 : 80, t + 0.35);
-    envelope.gain.setValueAtTime(0.025, t);
-    envelope.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-    oscillator.connect(envelope);
-    envelope.connect(this.sfxGain);
-    const cue = {
-      stop: () => {
-        envelope.disconnect();
-        oscillator.stop();
-      },
-    };
-    this.effects.set(kind, cue);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      envelope.disconnect();
-      if (this.effects.get(kind) === cue) this.effects.delete(kind);
-    };
-    oscillator.start(t);
-    oscillator.stop(t + 0.52);
   }
 }
