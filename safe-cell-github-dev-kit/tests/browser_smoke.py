@@ -10,7 +10,7 @@ def play(page, url, captures):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("requestfailed", lambda request: errors.append(request.url))
     page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
-    # An identity shuffle forces the existing column-5 route fallback on every field.
+    # An identity shuffle forces the existing column-5 route fallback on the four procedural fields.
     page.add_init_script("""Math.random = () => 0.999999;
         window.playedTones = [];
         const start = OscillatorNode.prototype.start;
@@ -44,8 +44,8 @@ def play(page, url, captures):
 
     def finish_move():
         # One frame for arrival, one for return/loss/win. Keep production timings intact.
-        page.clock.fast_forward(10000)
-        page.clock.fast_forward(10000)
+        page.clock.fast_forward(90000)
+        page.clock.fast_forward(90000)
 
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
@@ -92,9 +92,21 @@ def play(page, url, captures):
             find("#repeat").click()
             finish_move()
             expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("2")
-        for row in reversed(range(10)):
-            tile(5, row)
+        expect(find("#battleStats .stat").last.locator("b")).to_have_text("?")
+        if stage == 0:
+            # Known player inputs for the authored field, including a detour to a dead end.
+            path = [(5, 9), (5, 8), (5, 7), (6, 7), (7, 7),
+                    (8, 7), (9, 7), (10, 7), (10, 6), (10, 5), (9, 5),
+                    (7, 6), (7, 5), (6, 5), (5, 5), (4, 5), (4, 4),
+                    (4, 3), (5, 3), (6, 3), (6, 2), (6, 1), (6, 0)]
+        else:
+            path = [(5, row) for row in reversed(range(10))]
+        for confirmed, (col, row) in enumerate(path, start=1):
+            tile(col, row)
             finish_move()
+            if stage == 0:
+                expect(find("#message")).to_contain_text("생존")
+                expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(confirmed))
         if stage < 4:
             expect(find("#modal h2")).to_have_text("전장 확보")
             find("#continue").click()

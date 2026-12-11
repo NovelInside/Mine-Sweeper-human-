@@ -12,9 +12,28 @@ export function neighbors(i) {
   if (y < H - 1) a.push(i + W);
   return a;
 }
-export function createBoard(s, random = Math.random) {
+function readLayout(rows) {
+  if (!Array.isArray(rows) || rows.length !== H) {
+    throw new Error(`Field layout must contain ${H} rows.`);
+  }
+  for (const [index, row] of rows.entries()) {
+    if (typeof row !== 'string' || row.length !== W || /[^.#]/.test(row)) {
+      throw new Error(`Field layout row ${index + 1} must contain ${W} cells using "." or "#".`);
+    }
+  }
+
+  const kinds = Array.from(rows.join(''), (cell) => (cell === '.' ? 'valid' : 'bomb'));
+  if (!hasRoute(kinds)) {
+    throw new Error(
+      'Field layout needs a connected safe route from the south edge to the north edge.',
+    );
+  }
+  return kinds;
+}
+
+function shuffleBoard(density, random) {
   // Adapted upstream: bombsArray + emptyArray + shuffledArray.
-  const bombAmount = Math.floor(N * s.density),
+  const bombAmount = Math.floor(N * density),
     bombsArray = Array(bombAmount).fill('bomb'),
     emptyArray = Array(N - bombAmount).fill('valid');
   let shuffledArray,
@@ -28,7 +47,13 @@ export function createBoard(s, random = Math.random) {
     attempts++;
   } while (!hasRoute(shuffledArray) && attempts < 1000);
   if (!hasRoute(shuffledArray)) for (let y = 0; y < H; y++) shuffledArray[y * W + 5] = 'valid';
-  return shuffledArray.map((kind, i) => ({
+  return shuffledArray;
+}
+
+export function createBoard(stage, random = Math.random) {
+  const kinds =
+    stage.layout === undefined ? shuffleBoard(stage.density, random) : readLayout(stage.layout);
+  return kinds.map((kind, i) => ({
     i,
     kind,
     checked: false,

@@ -21,21 +21,35 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 (() => {
+  // src/maps/southern-border.js
+  var southernBorder = {
+    name: "남부 접경지",
+    region: "01 / 버려진 농경지",
+    desc: "끊어진 국경선 너머의 첫 전장.",
+    theme: "grass",
+    reinforce: 12,
+    x: 466,
+    y: 523,
+    layout: [
+      "######.#####",
+      "##...#.....#",
+      "##.###.###.#",
+      "##.....#...#",
+      "#.##.#######",
+      "#.##....#..#",
+      "#..####.##.#",
+      "##.........#",
+      "#..##.######",
+      "##..#....###"
+    ]
+  };
+
   // src/maps.js
   var W = 12;
   var H = 10;
   var N = W * H;
   var stages = [
-    {
-      name: "남부 접경지",
-      region: "01 / 버려진 농경지",
-      desc: "끊어진 국경선 너머의 첫 전장.",
-      theme: "grass",
-      density: 0.24,
-      reinforce: 12,
-      x: 466,
-      y: 523
-    },
+    southernBorder,
     {
       name: "회색 평원",
       region: "02 / 황폐한 평원",
@@ -121,8 +135,25 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     if (y < H - 1) a.push(i + W);
     return a;
   }
-  function createBoard(s, random = Math.random) {
-    const bombAmount = Math.floor(N * s.density), bombsArray = Array(bombAmount).fill("bomb"), emptyArray = Array(N - bombAmount).fill("valid");
+  function readLayout(rows) {
+    if (!Array.isArray(rows) || rows.length !== H) {
+      throw new Error(`Field layout must contain ${H} rows.`);
+    }
+    for (const [index, row] of rows.entries()) {
+      if (typeof row !== "string" || row.length !== W || /[^.#]/.test(row)) {
+        throw new Error(`Field layout row ${index + 1} must contain ${W} cells using "." or "#".`);
+      }
+    }
+    const kinds = Array.from(rows.join(""), (cell) => cell === "." ? "valid" : "bomb");
+    if (!hasRoute(kinds)) {
+      throw new Error(
+        "Field layout needs a connected safe route from the south edge to the north edge."
+      );
+    }
+    return kinds;
+  }
+  function shuffleBoard(density, random) {
+    const bombAmount = Math.floor(N * density), bombsArray = Array(bombAmount).fill("bomb"), emptyArray = Array(N - bombAmount).fill("valid");
     let shuffledArray, attempts = 0;
     do {
       shuffledArray = emptyArray.concat(bombsArray);
@@ -133,7 +164,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       attempts++;
     } while (!hasRoute(shuffledArray) && attempts < 1e3);
     if (!hasRoute(shuffledArray)) for (let y = 0; y < H; y++) shuffledArray[y * W + 5] = "valid";
-    return shuffledArray.map((kind, i) => ({
+    return shuffledArray;
+  }
+  function createBoard(stage, random = Math.random) {
+    const kinds = stage.layout === void 0 ? shuffleBoard(stage.density, random) : readLayout(stage.layout);
+    return kinds.map((kind, i) => ({
       i,
       kind,
       checked: false,

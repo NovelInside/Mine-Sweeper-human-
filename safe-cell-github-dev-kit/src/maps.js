@@ -1,17 +1,10 @@
+import { southernBorder } from './maps/southern-border.js';
+
 export const W = 12,
   H = 10,
   N = W * H;
 export const stages = [
-  {
-    name: '남부 접경지',
-    region: '01 / 버려진 농경지',
-    desc: '끊어진 국경선 너머의 첫 전장.',
-    theme: 'grass',
-    density: 0.24,
-    reinforce: 12,
-    x: 466,
-    y: 523,
-  },
+  southernBorder,
   {
     name: '회색 평원',
     region: '02 / 황폐한 평원',
