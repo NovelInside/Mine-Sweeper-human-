@@ -87,7 +87,10 @@ def trace_art(page):
 
 def enter_border(page, url):
     install(page)
-    page.add_init_script("Math.random = () => 0.999999")
+    # Exercise the visuals with a stored mute choice. Native audio is covered in browser_audio.
+    page.add_init_script("""Math.random = () => 0.999999;
+      localStorage.setItem('safe-cell.audio.v1', '{"muted":true}');
+    """)
     page.goto(url, wait_until="networkidle")
     if url.endswith("/standalone.html"):
         page.context.set_offline(True)

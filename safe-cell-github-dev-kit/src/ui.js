@@ -217,7 +217,11 @@ export function createUI({
   }
   audio.onStatus = () => {
     $('audioStatus').textContent = audio.diagnosticText();
-    if (audio.settings.muted) return;
+    $('audio').setAttribute('aria-pressed', String(!audio.settings.muted));
+    if (audio.settings.muted) {
+      $('audio').textContent = '소리 꺼짐';
+      return;
+    }
     const audibleLoop = ['music', 'ambience'].some(
       channel => audio.status[channel] === '재생 중' && audio.settings[channel] > 0
     );
@@ -228,7 +232,7 @@ export function createUI({
     $('audio').textContent = label;
   };
   $('retryAudio').onclick = () => {
-    audio.unlock();
+    audio.retry();
     audio.playEffect('safe');
   };
   showMute();
@@ -256,6 +260,21 @@ export function createUI({
       output.value = slider.value + '%';
     };
   }
+  const localInput = $('localAudio');
+  localInput.onchange = () => {
+    const { loaded, rejected } = audio.loadLocal(localInput.files);
+    const messages = [];
+    if (loaded.length) messages.push(`불러옴 · ${loaded.join(', ')}`);
+    if (rejected.length) messages.push(`지원 파일명 또는 내용 확인 · ${rejected.join(', ')}`);
+    if (messages.length) $('localAudioStatus').textContent = messages.join(' / ');
+    $('clearLocalAudio').disabled = audio.local.size === 0;
+    localInput.value = '';
+  };
+  $('clearLocalAudio').onclick = () => {
+    audio.clearLocal();
+    $('localAudioStatus').textContent = '내장 음원을 사용합니다.';
+    $('clearLocalAudio').disabled = true;
+  };
   $('speed').onclick = () => {
     if (isBusy()) return;
     const speed = changeSpeed();

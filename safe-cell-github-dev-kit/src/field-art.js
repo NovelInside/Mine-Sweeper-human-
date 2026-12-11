@@ -10,7 +10,7 @@ async function readManifest(base, path) {
 export async function loadArt() {
   const base = new URL('./assets/', document.baseURI);
   const catalog = typeof EMBEDDED_ART_MANIFEST !== 'undefined' ? EMBEDDED_ART_MANIFEST
-    : artCatalog(...await Promise.all(['manifest.json', 'v03/manifest.json', 'rework/manifest.json'].map(path => readManifest(base, path))));
+    : artCatalog(...await Promise.all(['manifest.json', 'v03/manifest.json', 'rework/manifest.json', 'rework/scenes-extension.json'].map(path => readManifest(base, path))));
   if (catalog.world.nodes.length !== stages.length || catalog.world.nodes.some((node, index) => {
     const stage = stages[index];
     return node.id !== index + 1 || node.name !== stage.name ||
@@ -25,10 +25,15 @@ export async function loadArt() {
       return [role, image];
     }),
   ));
-  for (const name of ['world', 'border']) {
-    const { naturalWidth, naturalHeight } = images[name];
-    if (naturalWidth !== catalog[name].width || naturalHeight !== catalog[name].height)
-      throw new Error(`Image ${name} dimensions do not match the manifest`);
+  for (const [id, scene] of Object.entries(catalog.scenes)) {
+    const stage = stages[Number(id) - 1];
+    if (!stage || (scene.columns && (scene.columns !== stage.width || scene.rows !== stage.height)))
+      throw new Error(`Art scene ${id} dimensions do not match the campaign`);
+  }
+  for (const { image, width, height } of [{ ...catalog.world, image: 'world' }, ...Object.values(catalog.scenes)]) {
+    const { naturalWidth, naturalHeight } = images[image];
+    if (naturalWidth !== width || naturalHeight !== height)
+      throw new Error(`Image ${image} dimensions do not match the manifest`);
   }
   for (const [role, image] of Object.entries(images)) {
     if (!/^(prisoner|escort)_/.test(role)) continue;

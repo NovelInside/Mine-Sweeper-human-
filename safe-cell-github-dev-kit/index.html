@@ -3,7 +3,14 @@
 <div class="channel"><label for="music">배경음악</label><output for="music"></output><input type="range" id="music" min="0" max="100"></div>
 <div class="channel"><label for="ambience">환경음</label><output for="ambience"></output><input type="range" id="ambience" min="0" max="100"></div>
 <div class="channel"><label for="sfx">효과음</label><output for="sfx"></output><input type="range" id="sfx" min="0" max="100"></div>
-<p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button></fieldset></details><button id="restart" class="quiet hidden">새 캠페인</button></div></header>
+<p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button>
+<div class="local-audio">
+  <label for="localAudio">로컬 음원 불러오기</label>
+  <input id="localAudio" type="file" accept=".ogg,audio/ogg" multiple aria-describedby="localAudioHelp">
+  <p id="localAudioHelp" class="small">파일은 현재 브라우저 탭에서만 사용합니다.</p>
+  <p id="localAudioStatus" class="small" role="status">내장 음원을 사용합니다.</p>
+  <button id="clearLocalAudio" type="button" class="quiet" disabled>내장 음원으로</button>
+</div></fieldset></details><button id="restart" class="quiet hidden">새 캠페인</button></div></header>
 <main id="titleScreen" class="title-screen" aria-labelledby="titleHeading">
   <canvas id="titleScene" class="title-scene" width="1536" height="1024" aria-hidden="true"></canvas>
   <div class="title-content">

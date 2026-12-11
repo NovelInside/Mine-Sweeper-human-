@@ -1,7 +1,7 @@
 // Mine Sweeper — based on Ania Kubow's Minesweeper (MIT, 2020).
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
-import { startMovement, advanceMovement, restingTrail } from './src/animation.js';
+import { actorPoses, startMovement, advanceMovement, restingTrail, walkTick } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
 import { loadArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
@@ -70,6 +70,7 @@ function reset() {
 }
 
 function startIntro() {
+  audio.startCampaign();
   scene.view = 'intro';
   ui.showIntro();
 }
@@ -113,7 +114,7 @@ function record(text, kind = '') {
 }
 
 function endCampaign(reason) {
-  audio.setScene(null);
+  audio.setScene('ending');
   scene.campaign.ended = true;
   scene.animation = null;
   scene.paused = false;
@@ -158,7 +159,7 @@ function dispatch(index) {
     record(`${person.name}에게 이동을 명령했습니다. (${cell}) 포로가 잠시 발을 떼지 못합니다.`);
   } else {
     record(`${person.name}에게 이동을 명령했습니다. (${cell})`);
-    audio.playEffect('step');
+    audio.playEffect('cloth');
   }
 }
 
@@ -169,7 +170,7 @@ function arrive(movement) {
   if (movement.phase === 'loss') {
     field.trail = [];
     const p = recordLoss(campaign, field);
-    audio.setScene(null);
+    audio.playIncident();
     record(`${p.name}, ${p.age}세. 사망. 해당 칸은 여전히 위험합니다.`, 'loss');
   } else {
     field.trail = restingTrail(movement.points);
@@ -201,8 +202,21 @@ function tick(now) {
       const event = advanceMovement(movement, now);
       if (event === 'started') {
         audio.setScene('field');
-        audio.playEffect('step');
+        audio.playEffect('cloth');
         refreshBattle();
+      }
+      if (movement.phase === 'loss' || movement.phase === 'escortReturn') {
+        audio.advanceIncident(movement.elapsed);
+      } else if (movement.phase === 'out' && event !== 'arrived') {
+        const prisoner = actorPoses(movement).prisoner;
+        if (prisoner.walking) {
+          // Frames zero and three mark alternating contacts in the six-frame gait.
+          const contact = Math.floor(walkTick(prisoner.distance) / 3);
+          if (contact !== movement.lastContact) {
+            movement.lastContact = contact;
+            audio.playEffect('step');
+          }
+        }
       }
       if (event === 'arrived') arrive(movement);
       if (event === 'finished') finishMovement(movement);

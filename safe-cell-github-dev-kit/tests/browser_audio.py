@@ -1,10 +1,14 @@
 """Exercise replaceable channels and the shipped Ogg assets in Chromium."""
+import base64
 import io
 import wave
+from pathlib import Path
 
 from playwright.sync_api import expect
 
 from game_frames import advance, click_tile, enter_campaign, finish, install
+
+AUDIO_DIR = Path(__file__).resolve().parents[1] / "assets/audio"
 
 
 def click_entry_tile(page, column):
@@ -56,7 +60,10 @@ def verify_file_playback(browser, url):
         assert page.evaluate("mediaPlays.map(m => m.paused)") == [True, False, False]
 
         click_entry_tile(page, 1)
-        assert page.evaluate("mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6")
+        page.wait_for_function(
+            "mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6",
+            polling=50,
+        )
         # Observe the 700 ms loss hold without relying on assertion backoff.
         page.wait_for_function(
             "document.querySelector('#fieldBanner').textContent.includes('신호 끊김')",
@@ -118,13 +125,16 @@ def verify_shipped_audio(browser, url):
                 return [source, m.duration, m.loop];
             }""", index)
             if standalone:
+                suffix = base64.b64encode((AUDIO_DIR / name).read_bytes())[-160:].decode()
+                assert page.evaluate("([i, suffix]) => mediaPlays[i].src.endsWith(suffix)", [index, suffix]), name
                 assert source == "data:audio/ogg;base64", source
             else:
                 assert source.endswith("/assets/audio/" + name), source
             # Chromium may estimate Ogg durations when HTTP range reads are unavailable.
             assert actual_duration > 0, (name, actual_duration)
             if standalone:
-                assert abs(actual_duration - duration) < 0.01, (name, actual_duration)
+                # Ogg preroll in Chromium is about 12 ms for the 22.05 kHz effects.
+                assert abs(actual_duration - duration) < 0.015, (name, actual_duration)
             assert actual_loop == loop, name
 
         assert page.evaluate("mediaPlays.length") == 0
@@ -132,36 +142,54 @@ def verify_shipped_audio(browser, url):
         for channel, level in [("music", 20), ("ambience", 40), ("sfx", 60)]:
             page.locator("#" + channel).evaluate("(s,v) => {s.value=v; s.dispatchEvent(new Event('input'));}", level)
         page.click("summary")
-        page.click("#audio")
+        page.click("#startCampaign")
+        expect(page.locator("#audio")).to_have_attribute("aria-pressed", "true")
         verify_loops(0, ("world_music.ogg", "world_wind.ogg"), (48, 24), [0.2, 0.4])
         expect(page.locator("#audioStatus")).to_contain_text("음악 20% · 재생 중")
-        verify_source(2, "safe.ogg", 0.24, loop=False)
-        enter_campaign(page)
+        page.click("#openMap")
         page.click(".stage:enabled")
-        verify_loops(3, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
+        verify_loops(2, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
         assert page.evaluate("mediaPlays.slice(0, 2).every(m => m.paused)")
 
         click_entry_tile(page, 2)
-        for index, name, duration in [(5, "step.ogg", 0.38), (6, "safe.ogg", 0.24)]:
-            page.wait_for_function("i => mediaPlays[i]?.ended", arg=index, polling=50)
-            verify_source(index, name, duration, loop=False)
-            assert page.evaluate("i => mediaPlays[i].volume", index) == 0.6
-            if index == 5:
-                finish(page)
+        assert page.evaluate("mediaPlays.length") == 4  # Commands alone do not play a footstep.
+        advance(page, 80)
+        page.wait_for_function("mediaPlays[4]?.ended", polling=50)
+        verify_source(4, "step.ogg", 0.38, loop=False)
+        assert page.evaluate("mediaPlays[4].volume") == 0.6
+        finish(page)
+        page.wait_for_function("mediaPlays.at(-1).ended", polling=50)
+        verify_source(page.evaluate("mediaPlays.length-1"), "safe.ogg", 0.24, loop=False)
 
         click_entry_tile(page, 1)
-        advance(page, 3200)
+        advance(page, 2900)
         expect(page.locator("#fieldBanner")).to_contain_text("신호 끊김")
         expect(page.locator("#back")).to_be_disabled()
+        page.wait_for_function("mediaPlays.at(-1).currentTime > 0", polling=50)
+        verify_source(page.evaluate("mediaPlays.length - 1"), "explosion.ogg", 0.19, loop=False)
+        assert page.evaluate("mediaPlays.filter(m => m.loop).every(m => m.paused)")
+        advance(page, 230)
+        page.wait_for_function("mediaPlays.at(-1).currentTime > 0", polling=50)
+        verify_source(page.evaluate("mediaPlays.length - 1"), "fear.ogg", 0.30, loop=False)
+        advance(page, 420)
         assert page.evaluate("mediaPlays.every(m => m.paused)")
-        advance(page, 2100)
+        advance(page, 900)
         expect(page.locator("#back")).to_be_disabled()
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         finish(page)
-        page.wait_for_function("""mediaPlays.length === 10 &&
-            mediaPlays.slice(-2).every(m => m.loop && !m.paused && m.currentTime > 0)""", polling=50)
-        page.click("#audio")
-        assert page.evaluate("mediaPlays.every(m => m.paused) && mediaErrors.length === 0")
+        page.wait_for_function("""mediaPlays.slice(-2).every(
+          m => m.loop && !m.paused && m.currentTime > 0)""", polling=50)
+
+        page.click("#quitBattle")
+        page.click("#confirmQuit")
+        page.wait_for_function("!mediaPlays.at(-1).paused && mediaPlays.at(-1).currentTime > 0", polling=50)
+        ending = page.evaluate("mediaPlays.length-1")
+        verify_source(ending, "ending_music.ogg", 12, loop=False)
+        assert page.evaluate("mediaPlays.slice(0,-1).every(m => m.paused)")
+        page.evaluate("mediaPlays.at(-1).playbackRate = 8")
+        page.wait_for_function("mediaPlays.at(-1).ended", polling=50)
+        assert page.evaluate("mediaPlays.length - 1") == ending
+        assert page.evaluate("mediaErrors.length") == 0
     finally:
         page.context.close()
 
@@ -190,5 +218,64 @@ def verify_denied_playback(browser, url):
         page.click("#retryAudio")
         expect(page.locator("#audioStatus")).to_contain_text("환경음 50% · 재생 중")
         expect(page.locator("#audio")).to_have_text("소리 켜짐")
+    finally:
+        page.context.close()
+
+
+def verify_local_loader(browser, url):
+    page = browser.new_page()
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    try:
+        page.add_init_script("""window.localPlays = [];
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function () {
+            localPlays.push(this);
+            return play.call(this);
+          };""")
+        page.goto(url, wait_until="networkidle")
+        if url.endswith("/standalone.html"):
+            page.context.set_offline(True)
+        # An explicit mute choice survives campaign start.
+        page.click("#audio")
+        page.click("#audio")
+        enter_campaign(page)
+        expect(page.locator("#audio")).to_have_attribute("aria-pressed", "false")
+        page.click("#audio")
+        page.click("summary")
+        names = ["world_music.ogg", "field_music.ogg", "ending_music.ogg", "step.ogg",
+                 "explosion.ogg", "fear.ogg", "gunshot.ogg", "wind.ogg", "cloth.ogg"]
+        supported = (AUDIO_DIR / "step.ogg").read_bytes()
+
+        def upload(name, contents):
+            return {"name": name, "mimeType": "audio/ogg", "buffer": contents}
+
+        inputs = page.locator("#localAudio")
+        inputs.set_input_files([upload(name, supported) for name in names] + [upload("unknown.ogg", supported)])
+        status = page.locator("#localAudioStatus")
+        for name in ["ending_music.ogg", "wind.ogg", "cloth.ogg", "unknown.ogg"]:
+            expect(status).to_contain_text(name)
+        page.wait_for_function("""localPlays.filter(m => m.loop && !m.paused && m.src.startsWith('blob:')).length === 2""",
+                               polling=50)
+        inputs.set_input_files(upload("world_music.ogg", b"not an Ogg file"))
+        expect(page.locator("#audioStatus")).to_contain_text("로컬 world_music.ogg")
+        page.wait_for_function("""localPlays.filter(m => m.loop && !m.paused &&
+          !m.src.startsWith('blob:')).length === 1""", polling=50)
+        page.click("summary")
+        page.click(".stage:enabled")
+        page.wait_for_function("""localPlays.filter(m => m.loop && !m.paused &&
+          m.src.startsWith('blob:')).length === 2""", polling=50)
+        page.click("#quitBattle")
+        page.click("#confirmQuit")
+        page.wait_for_function("""localPlays.at(-1).src.startsWith('blob:') &&
+          !localPlays.at(-1).loop && localPlays.at(-1).currentTime > 0""", polling=50)
+        page.click("#review")
+        page.click("summary")
+        page.click("#clearLocalAudio")
+        expect(status).to_have_text("내장 음원을 사용합니다.")
+        assert page.evaluate("localPlays.filter(m => m.src.startsWith('blob:')).every(m => m.paused)")
+        assert all(r.startswith(url.split("/safe-cell-github-dev-kit/")[0]) or r.startswith(("blob:", "data:"))
+                   for r in requests), requests
+        assert not page.evaluate("Object.values(localStorage).some(value => value.includes('blob:'))")
     finally:
         page.context.close()

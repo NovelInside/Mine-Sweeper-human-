@@ -3,7 +3,7 @@ import argparse
 import shutil
 import json
 from pathlib import Path
-from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
+from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback, verify_local_loader
 from game_frames import advance, click_tile, enter_campaign, finish, install
 from playwright.sync_api import expect, sync_playwright
 
@@ -89,15 +89,20 @@ def play(page, url, captures):
             find("#" + channel).press(key)
         expect(find(f'output[for="{channel}"]')).to_have_text(value)
     find("summary").click()
-    find("#audio").click()
     expect(find("#audio")).to_have_attribute("aria-pressed", "true")
     assert page.evaluate("playedTones") == []
     previous_prisoner = None
     fields = [(5, 5), (7, 6), (8, 8)]
     for stage, (width, height) in enumerate(fields):
+        if stage == 1:
+            page.set_viewport_size({"width": 1210, "height": 1000})
         map_click(stage)
         expect(find("#field.pixel-art")).to_be_visible()
         advance(page, 32)
+        if stage == 1:
+            expect(find("#field.rework-scene")).to_be_visible()
+            box = find("#field").bounding_box()
+            assert abs(box["width"] / box["height"] - 1.5) < 0.005
         capture("field", ("01-southern-border", "02-inland-mountains", "03-capital-defenses")[stage])
         if stage == 0:
             for speed in (2, 4, 1):
@@ -238,7 +243,6 @@ def verify_hesitation_and_interrupt(browser, url):
         enter_campaign(page)
         page.locator(".stage:enabled").click()
         expect(page.locator("#field.rework-scene")).to_be_visible()
-        page.locator("#audio").click()
         page.wait_for_function("playingMedia.filter(m => m.loop && !m.paused).length === 2", polling=50)
         click_tile(page, 5, 5, 2, 4)
         finish(page)
@@ -284,6 +288,7 @@ if __name__ == "__main__":
             verify_file_playback(browser, args.url)
         verify_denied_playback(browser, args.url)
         verify_shipped_audio(browser, args.url)
+        verify_local_loader(browser, args.url)
         verify_hesitation_and_interrupt(browser, args.url)
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)

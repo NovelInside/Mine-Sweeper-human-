@@ -132,6 +132,11 @@ export function actorPoses(movement) {
   }]));
 }
 
+export function walkTick(distance, returning = false, escort = false, frames = 6) {
+  const gait = returning ? -distance : distance * 2;
+  return Math.floor(gait * frames + Number(escort));
+}
+
 export function prisonerAbsent(movement) {
   return movement?.phase === 'loss' || movement?.phase === 'escortReturn';
 }

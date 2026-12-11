@@ -64,20 +64,20 @@ export function createRenderer(canvas, map) {
       proj(x + inset, y + 1 - inset),
     ];
   }
-  let activeArt, grid, border;
+  let activeArt, grid, background;
   function buildTerrain(field, art) {
     W = field.width;
     H = field.height;
-    border = field.index === 0 ? art?.border : undefined;
+    background = art?.scenes[field.index + 1];
     canvas.height = terrain.height = 720;
-    canvas.width = terrain.width = border ? 720 * border.width / border.height : 1000;
-    projection = fieldProjection(field, border, canvas);
+    canvas.width = terrain.width = background ? 720 * background.width / background.height : 1000;
+    projection = fieldProjection(field, background, canvas);
     activeArt = art;
     canvas.classList.toggle('pixel-art', Boolean(activeArt));
-    canvas.classList.toggle('rework-scene', Boolean(border));
+    canvas.classList.toggle('rework-scene', Boolean(background));
     grid = null;
-    if (border) {
-      tc.drawImage(art.images.border, 0, 0, canvas.width, canvas.height);
+    if (background) {
+      tc.drawImage(art.images[background.image], 0, 0, canvas.width, canvas.height);
     } else if (activeArt) {
       const prefix = art.world.nodes[field.index].backgroundPrefix;
       const { images } = art;
@@ -90,7 +90,7 @@ export function createRenderer(canvas, map) {
     } else {
       buildLegacyTerrain(field);
     }
-    if (activeArt) grid = makeGrid(canvas.width, canvas.height, proj, field, border);
+    if (activeArt) grid = makeGrid(canvas.width, canvas.height, proj, field, background);
   }
 
   function buildLegacyTerrain(field) {
@@ -290,7 +290,7 @@ export function createRenderer(canvas, map) {
     const pose = animation ?? restingPose(field);
     if (activeArt) {
       drawPixelEffects(ctx, activeArt, pose, proj);
-      drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, H, border);
+      drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, H, background, field.index === 0);
     } else {
       const { prisoner, escort } = actorPositions(pose);
       const e = proj(escort.x, escort.y);
@@ -300,7 +300,7 @@ export function createRenderer(canvas, map) {
         ellipse(ctx, p.x, p.y, 5, 4, '#e0c995');
       }
     }
-    if (!border) {
+    if (!background) {
       const vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
       vig.addColorStop(0, '#0000');
       vig.addColorStop(1, '#0b100b65');
