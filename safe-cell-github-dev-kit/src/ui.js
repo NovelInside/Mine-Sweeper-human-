@@ -29,7 +29,7 @@ export function createUI({
   click,
   addFlag,
   setHover,
-  toggleAudio,
+  audio,
   changeSpeed,
   goBack,
   quit,
@@ -64,17 +64,19 @@ export function createUI({
       .querySelectorAll('button')
       .forEach((b) => (b.onclick = () => enterStage(+b.dataset.stage)));
   }
-  function refreshBattle(field, campaign, busy) {
+  function refreshBattle(field, campaign, movement) {
     if (!field) return;
+    const busy = Boolean(movement);
+    const quiet = movement?.phase === 'loss' || movement?.phase === 'escortReturn';
     const known = field.tiles.filter((t) => t.checked && t.kind === 'valid').length;
     $('battleStats').innerHTML =
       stat('대기 인원', campaign.queue.length) +
       stat('전장 사망', field.dead.length, true) +
       stat('안전 확인', known) +
       stat('지뢰 총량', '?');
-    const p = campaign.queue[0];
+    const p = movement?.person ?? campaign.queue[0];
     $('prisoner').innerHTML = p
-      ? `<div class="portrait">${portrait(p)}</div><div><small>포로 / ${String(p.id).padStart(4, '0')}</small><b>${p.name}</b><small>${p.age}세 · ${busy ? '이동 중' : '대기 중'}</small></div>`
+      ? `<div class="portrait">${portrait(p)}</div><div><small>포로 / ${String(p.id).padStart(4, '0')}</small><b>${p.name}</b><small>${p.age}세 · ${quiet ? '기록 종료' : busy ? '이동 중' : '대기 중'}</small></div>`
       : '<div class="muted">대기 인원 없음</div>';
     $('message').textContent = field.last;
     $('logCount').textContent = field.log.length + '건';
@@ -87,9 +89,12 @@ export function createUI({
     $('back').disabled = busy;
     $('quitBattle').disabled = busy;
     $('restart').disabled = busy;
-    $('fieldBanner').textContent = busy
-      ? '이동 중 / 명령 대기'
-      : '북쪽 경계까지 이어지는 경로를 찾으십시오.';
+    $('speed').disabled = busy;
+    $('fieldBanner').textContent = quiet
+      ? '현장 기록 / 명령 대기'
+      : busy
+        ? '이동 중 / 명령 대기'
+        : '북쪽 경계까지 이어지는 경로를 찾으십시오.';
   }
   function cleared(field, campaign) {
     const s = stages[field.index];
@@ -147,11 +152,34 @@ export function createUI({
     let i = stages.findIndex((s) => Math.hypot(p.x - s.x, p.y - s.y) < 32);
     if (i >= 0) enterStage(i);
   });
+  function showMute() {
+    const enabled = !audio.settings.muted;
+    $('audio').textContent = enabled ? '소리 켜짐' : '소리 꺼짐';
+    $('audio').setAttribute('aria-pressed', String(enabled));
+  }
+  showMute();
+  // Browsers require a user gesture even when an enabled preference was restored.
+  const unlock = () => audio.unlock();
+  document.addEventListener('click', unlock, { capture: true, once: true });
+  document.addEventListener('keydown', unlock, { capture: true, once: true });
   $('audio').onclick = () => {
-    const sound = toggleAudio();
-    $('audio').textContent = sound ? '소리 켜짐' : '소리 꺼짐';
-    $('audio').setAttribute('aria-pressed', String(sound));
+    audio.setMuted(!audio.settings.muted);
+    if (!audio.settings.muted) {
+      audio.unlock();
+      audio.playEffect('safe');
+    }
+    showMute();
   };
+  for (const channel of ['music', 'ambience', 'sfx']) {
+    const slider = $(channel);
+    const output = slider.parentElement.querySelector('output');
+    slider.value = Math.round(audio.settings[channel] * 100);
+    output.value = slider.value + '%';
+    slider.oninput = () => {
+      audio.setLevel(channel, Number(slider.value) / 100);
+      output.value = slider.value + '%';
+    };
+  }
   $('speed').onclick = () => {
     if (isBusy()) return;
     const speed = changeSpeed();

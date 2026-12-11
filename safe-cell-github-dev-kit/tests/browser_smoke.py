@@ -2,6 +2,8 @@
 import argparse
 import shutil
 from pathlib import Path
+from browser_audio import verify_file_playback
+from game_frames import advance, finish, install
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -19,14 +21,13 @@ def play(page, url, captures):
             return start.apply(this, args);
         };
     """)
-    page.clock.install()
+    install(page)
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     page.goto(url)
     standalone = page.url.endswith("/standalone.html")
     if standalone:
         page.context.set_offline(True)
-    page.clock.pause_at(page.evaluate("Date.now() + 5000"))
     find = page.locator
 
     def capture(canvas_id, name):
@@ -42,14 +43,17 @@ def play(page, url, captures):
         page.mouse.click(box["x"] + x * box["width"] / 1000,
                          box["y"] + (93 + y * 49) * box["height"] / 720, button=button)
 
-    def finish_move():
-        # One frame for arrival, one for return/loss/win. Keep production timings intact.
-        page.clock.fast_forward(90000)
-        page.clock.fast_forward(90000)
-
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
     capture("worldCanvas", "world")
+    find("summary").click()
+    for channel, keys, value in [("music", ("Home", "ArrowRight"), "1%"),
+                                 ("ambience", ("End", "ArrowLeft"), "99%"),
+                                 ("sfx", ("ArrowLeft",), "69%")]:
+        for key in keys:
+            find("#" + channel).press(key)
+        expect(find(f'output[for="{channel}"]')).to_have_text(value)
+    find("summary").click()
     find("#audio").click()
     expect(find("#audio")).to_have_attribute("aria-pressed", "true")
     assert page.evaluate("playedTones") == ["sine"]
@@ -61,7 +65,7 @@ def play(page, url, captures):
         else:
             find(f'[data-stage="{stage}"]').click()
         if stage == 0:
-            page.clock.fast_forward(32)
+            advance(page, 32)
             capture("field", "field")
             capture("closeup", "closeup")
             for speed in (2, 4, 1):
@@ -75,22 +79,26 @@ def play(page, url, captures):
             tile(5, 9, "right")
             tile(4, 9)
             expect(find("#back")).to_be_disabled()
-            page.clock.fast_forward(320)
+            advance(page, 320)
             expect(find("#cameraLabel")).to_contain_text("이동")
             tile(5, 9)
-            page.clock.fast_forward(400)
+            advance(page, 2800)
             expect(find("#cameraLabel")).to_contain_text("신호 끊김")
-            page.clock.fast_forward(1100)
-            assert page.evaluate("playedTones") == ["sine", "sine", "triangle"]
+            expect(find("#back")).to_be_disabled()
+            expect(find("#logCount")).to_have_text("4건")
+            finish(page)
+            assert page.evaluate("playedTones") == ["sine", "sine"]
             find("#audio").click()
             expect(find("#message")).to_contain_text("사망")
+            find("#speed").click()
+            find("#speed").click()
             find("#back").click()
             find(".stage:enabled").click()
             tile(4, 9)
             find("#cancelRepeat").click()
             tile(4, 9)
             find("#repeat").click()
-            finish_move()
+            finish(page)
             expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("2")
         expect(find("#battleStats .stat").last.locator("b")).to_have_text("?")
         if stage == 0:
@@ -103,7 +111,7 @@ def play(page, url, captures):
             path = [(5, row) for row in reversed(range(10))]
         for confirmed, (col, row) in enumerate(path, start=1):
             tile(col, row)
-            finish_move()
+            finish(page)
             if stage == 0:
                 expect(find("#message")).to_contain_text("생존")
                 expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(confirmed))
@@ -129,12 +137,22 @@ def play(page, url, captures):
         tile(4, 9)
         if loss:
             find("#repeat").click()
-        finish_move()
+        finish(page)
     expect(find("#modal h2")).to_have_text("작전 실패")
     expect(find("#modal .stat").last.locator("b")).to_have_text("0")
-    assert page.evaluate("playedTones") == ["sine", "sine", "triangle"]
+    assert page.evaluate("playedTones") == ["sine", "sine"]
     if standalone and url.endswith("/standalone.html"):
         assert requests == [url], requests
+    # A second navigation checks persistence, including the restored mute button.
+    page.context.set_offline(False)
+    page.reload()
+    expect(find("#audio")).to_have_attribute("aria-pressed", "false")
+    find("summary").click()
+    for channel, value in [("music", "1"), ("ambience", "99"), ("sfx", "69")]:
+        expect(find("#" + channel)).to_have_value(value)
+    find("#audio").click()
+    page.reload()
+    expect(find("#audio")).to_have_attribute("aria-pressed", "true")
     assert not errors, errors
 
 
@@ -145,6 +163,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
+        if args.url.endswith("/index.html"):
+            verify_file_playback(browser, args.url)
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)
         browser.close()

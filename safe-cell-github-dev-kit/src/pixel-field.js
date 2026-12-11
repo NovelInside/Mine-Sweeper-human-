@@ -1,5 +1,5 @@
 import { W, H } from './maps.js';
-import { positionAt } from './animation.js';
+import { actorPositions, prisonerAbsent, isWalking } from './animation.js';
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
@@ -86,10 +86,10 @@ export function makeGrid(width, height, project) {
   return layer;
 }
 
-function walkFrame(art, movement, now, speed) {
-  if (movement?.phase !== 'out' && movement?.phase !== 'return') return null;
-  const elapsed = Math.max(0, now - movement.start) * speed;
-  return Math.floor(elapsed / art.frame.suggested_frame_ms) % art.frame.walk_frames;
+function walkFrame(art, movement, escort = false) {
+  if (!isWalking(movement)) return null;
+  const beat = Math.floor(movement.gait / art.frame.suggested_frame_ms);
+  return (beat + Number(escort)) % art.frame.walk_frames;
 }
 
 function sprite(c, art, role, frame, x, y, scale) {
@@ -108,25 +108,30 @@ function sprite(c, art, role, frame, x, y, scale) {
   );
 }
 
-export function drawPixelActors(ctx, art, queueSize, movement, now, speed, project) {
+export function drawPixelActors(ctx, art, queueSize, movement, project) {
   ctx.imageSmoothingEnabled = false;
-  const deployed = movement && movement.phase !== 'loss' ? 1 : 0;
-  for (let j = 0; j < Math.min(queueSize - deployed, 10); j++) {
-    sprite(ctx, art, 'prisoner', null, 335 + j * 31, 659, 0.72);
+  const absent = prisonerAbsent(movement);
+  const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
+  for (let j = 0; j < waiting; j++) {
+    sprite(ctx, art, 'prisoner', null, 160 + j * 31, 659, 0.72);
   }
-  sprite(ctx, art, 'escort', null, 300, 660, 0.82);
   sprite(ctx, art, 'escort', null, 675, 660, 0.82);
-  if (!movement) return;
-  const frame = walkFrame(art, movement, now, speed);
-  const leader = positionAt(movement, movement.progress);
-  const trailing = movement.progress - 0.8;
-  const escort = positionAt(movement, trailing);
-  if (trailing < 0) escort.y -= trailing;
-  const p = project(leader.x, leader.y);
-  const e = project(escort.x + 0.15, escort.y);
-  if (movement.phase !== 'loss')
-    sprite(ctx, art, 'prisoner', frame, p.x, p.y, 0.58 + leader.y * 0.028);
-  sprite(ctx, art, 'escort', frame, e.x, e.y, 0.58 + escort.y * 0.028);
+  const { prisoner, escort } = actorPositions(movement);
+  const p = project(prisoner.x, prisoner.y);
+  const e = project(escort.x, escort.y);
+  const drawPrisoner = () => {
+    if (!absent && queueSize)
+      sprite(ctx, art, 'prisoner', walkFrame(art, movement), p.x, p.y, 0.65 + prisoner.y * 0.028);
+  };
+  const drawEscort = () =>
+    sprite(ctx, art, 'escort', walkFrame(art, movement, true), e.x, e.y, 0.6 + escort.y * 0.028);
+  if (e.y < p.y) {
+    drawEscort();
+    drawPrisoner();
+  } else {
+    drawPrisoner();
+    drawEscort();
+  }
 }
 
 export function makeCloseupBackground(images) {
@@ -139,10 +144,10 @@ export function makeCloseupBackground(images) {
   return layer;
 }
 
-export function drawPixelCloseup(ctx, art, background, movement, now, speed) {
-  const frame = walkFrame(art, movement, now, speed);
+export function drawPixelCloseup(ctx, art, background, movement) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(background, 0, 0);
-  if (movement?.phase !== 'loss') sprite(ctx, art, 'prisoner', frame, 286, 148, 1.45);
-  sprite(ctx, art, 'escort', frame, 207, 202, 1.8);
+  if (!prisonerAbsent(movement))
+    sprite(ctx, art, 'prisoner', walkFrame(art, movement), 298, 155, 1.75);
+  sprite(ctx, art, 'escort', walkFrame(art, movement, true), 203, 202, 1.8);
 }

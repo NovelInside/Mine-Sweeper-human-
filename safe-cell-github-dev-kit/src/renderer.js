@@ -1,6 +1,6 @@
 import { W, H, N, stages, coast } from './maps.js';
 import { neighbors, safe, routeTo } from './rules.js';
-import { positionAt } from './animation.js';
+import { actorPositions, prisonerAbsent, isWalking } from './animation.js';
 import {
   paintPixelGround,
   makeGrid,
@@ -272,7 +272,7 @@ export function createRenderer(canvas, map, close) {
     }
     c.restore();
   }
-  function drawField(now, { field, campaign, animation, speed, hover, effects }) {
+  function drawField(_now, { field, campaign, animation, hover }) {
     if (!field) return;
     const busy = Boolean(animation);
     ctx.drawImage(terrain, 0, 0);
@@ -336,36 +336,8 @@ export function createRenderer(canvas, map, close) {
         ctx.setLineDash([]);
       }
     }
-    if (activeArt)
-      drawPixelActors(ctx, activeArt, campaign.queue.length, animation, now, speed, proj);
-    else drawLegacyActors(campaign, animation, now, speed);
-    for (let e of effects) {
-      let a = (now - e.start) / 950,
-        p = proj((e.i % W) + 0.5, Math.floor(e.i / W) + 0.5);
-      if (a < 0.14)
-        ellipse(
-          ctx,
-          p.x,
-          p.y,
-          22 * (1 + a),
-          12,
-          '#f2d4a0' +
-            Math.floor((1 - a * 6) * 220)
-              .toString(16)
-              .padStart(2, '0'),
-        );
-      for (let k = 0; k < 7; k++) {
-        let angle = k * 2.4;
-        ellipse(
-          ctx,
-          p.x + Math.cos(angle) * a * 30,
-          p.y - 15 - a * 30 + Math.sin(angle) * a * 15,
-          9 + a * 14,
-          7 + a * 9,
-          `rgba(96,94,76,${(1 - a) * 0.25})`,
-        );
-      }
-    }
+    if (activeArt) drawPixelActors(ctx, activeArt, campaign.queue.length, animation, proj);
+    else drawLegacyActors(campaign, animation);
     let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
     vig.addColorStop(0, '#0000');
     vig.addColorStop(1, '#0b100b65');
@@ -373,43 +345,23 @@ export function createRenderer(canvas, map, close) {
     ctx.fillRect(0, 0, 1000, 720);
   }
 
-  function drawLegacyActors(campaign, animation, now, speed) {
-    // Waiting people are individualized silhouettes, not a numerical life bar.
-    let count = Math.min(
-      campaign.queue.length -
-        (animation?.phase === 'out' || animation?.phase === 'return' || animation?.phase === 'win'
-          ? 1
-          : 0),
-      10,
-    );
-    for (let j = 0; j < count; j++) {
-      let p = { x: 335 + j * 31, y: 659 };
-      drawFigure(ctx, p, false, 0, 0.87, 1);
-    }
-    drawFigure(ctx, { x: 300, y: 660 }, true, 0, 1.03);
+  function drawLegacyActors(campaign, movement) {
+    const absent = prisonerAbsent(movement);
+    const waiting = Math.min(campaign.queue.length - (absent ? 0 : 1), 9);
+    for (let j = 0; j < waiting; j++) drawFigure(ctx, { x: 160 + j * 31, y: 659 }, false, 0, 0.87);
     drawFigure(ctx, { x: 675, y: 660 }, true, 0, 1.03);
-    if (animation) {
-      const a = animation,
-        v = a.progress;
-      if (a.phase !== 'loss') {
-        let pos = positionAt(a, v),
-          p = proj(pos.x, pos.y);
-        drawFigure(
-          ctx,
-          p,
-          false,
-          a.phase === 'win' ? 0 : now / (speed === 1 ? 105 : 65),
-          0.78 + pos.y * 0.035,
-        );
-        let gp = positionAt(a, Math.max(0, v - 0.65)),
-          g = proj(gp.x, gp.y);
-        drawFigure(ctx, g, true, now / 100, 0.82 + gp.y * 0.035);
-      } else {
-        let gp = positionAt(a, Math.max(0, v - 0.85)),
-          g = proj(gp.x, gp.y);
-        drawFigure(ctx, g, true, 0, 0.82 + gp.y * 0.035);
-      }
-    }
+    const { prisoner, escort } = actorPositions(movement);
+    const walking = isWalking(movement);
+    const phase = walking ? movement.gait / 140 : 0;
+    if (!absent && campaign.queue.length)
+      drawFigure(ctx, proj(prisoner.x, prisoner.y), false, phase, 0.78 + prisoner.y * 0.035);
+    drawFigure(
+      ctx,
+      proj(escort.x, escort.y),
+      true,
+      walking ? phase + 0.7 : 0,
+      0.82 + escort.y * 0.035,
+    );
   }
 
   // A close view of the two figures. Vector animation, no external art or graphic injury.
@@ -507,15 +459,15 @@ export function createRenderer(canvas, map, close) {
     }
     c.restore();
   }
-  function drawCloseup(now, animation, speed) {
+  function drawCloseup(_now, animation) {
     let c = cc,
       a = animation,
-      walking = a && (a.phase === 'out' || a.phase === 'return'),
-      loss = a?.phase === 'loss',
-      ret = a?.phase === 'return',
-      phase = now / (speed === 1 ? 125 : 80);
-    if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation, now, speed);
-    else drawLegacyCloseup(c, now, speed, walking, ret, loss, phase);
+      walking = isWalking(a),
+      loss = prisonerAbsent(a),
+      ret = a?.phase === 'return' || a?.phase === 'escortReturn',
+      phase = walking ? a.gait / 140 : 0;
+    if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation);
+    else drawLegacyCloseup(c, walking, ret, loss, phase);
     if (loss) {
       c.fillStyle = '#111a16aa';
       c.fillRect(0, 0, 540, 210);
@@ -538,14 +490,14 @@ export function createRenderer(canvas, map, close) {
         : '현장 기록 / 대기';
   }
 
-  function drawLegacyCloseup(c, now, speed, walking, ret, loss, phase) {
+  function drawLegacyCloseup(c, walking, ret, loss, phase) {
     let g = c.createLinearGradient(0, 0, 0, 210);
     g.addColorStop(0, '#566053');
     g.addColorStop(0.6, '#404c3d');
     g.addColorStop(1, '#252e25');
     c.fillStyle = g;
     c.fillRect(0, 0, 540, 210);
-    let scroll = walking ? (now * 0.025 * speed) % 75 : 0;
+    let scroll = walking ? (phase * 3.5) % 75 : 0;
     for (let i = -1; i < 9; i++) {
       let x = i * 75 - scroll;
       poly(
@@ -566,8 +518,8 @@ export function createRenderer(canvas, map, close) {
       let x = (i * 29 - scroll * 2 + 580) % 580;
       line(c, x, 181 + (i % 4) * 6, x + 12, 181 + (i % 4) * 6, '#68705b50', 1);
     }
-    if (!loss) drawSideFigure(c, ret ? 192 : 335, 186, false, phase, walking, ret);
-    drawSideFigure(c, ret ? 335 : 192, 186, true, phase + 0.7, walking, ret);
+    if (!loss) drawSideFigure(c, 335, 186, false, phase, walking, ret);
+    drawSideFigure(c, 192, 186, true, phase + 0.7, walking, ret);
   }
 
   // A fictional continent drawn as a weathered campaign atlas.

@@ -3,3 +3,6 @@
 .closeup{position:relative;border:1px solid #414b3a;background:#17221a;margin:0 0 10px;overflow:hidden}.closeup canvas{cursor:default}.closeup span{position:absolute;left:8px;top:7px;color:#b3bda0;font:10px ui-monospace,monospace;letter-spacing:.6px;background:#141c17c0;padding:2px 5px}.log{height:120px}.fieldbanner{top:6px}.side .rule{margin:13px 0}
 
 canvas.pixel-art{image-rendering:pixelated}
+
+.mixer{position:relative}.mixer summary{cursor:pointer;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-weight:600}.mixer fieldset{position:absolute;z-index:4;right:0;top:100%;width:210px;margin:4px 0;padding:12px 14px;background:var(--panel);color:var(--ink);border:1px solid #65715b}.mixer legend{background:var(--panel);font-size:12px}.mixer .channel{display:grid;grid-template-columns:1fr auto;gap:4px;margin:6px 0}.mixer input{grid-column:1/-1;width:100%;accent-color:var(--green)}.mixer output{color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:620px){header{height:auto;min-height:76px;flex-wrap:wrap;gap:6px;padding:8px 0}.header-right{flex-wrap:wrap}.mixer fieldset{right:auto;left:0}}

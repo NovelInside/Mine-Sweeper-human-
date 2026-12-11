@@ -10,7 +10,12 @@ import {
   toggleFlag,
 } from '../src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from '../src/campaign.js';
-import { startMovement, advanceMovement, positionAt } from '../src/animation.js';
+import {
+  startMovement,
+  advanceMovement,
+  actorPositions,
+  prisonerAbsent,
+} from '../src/animation.js';
 
 function seededRandom(seed) {
   return () => {
@@ -95,23 +100,56 @@ test('the active field survives a map visit and reinforcements unlock in sequenc
   assert.equal(campaign.completed, 5);
 });
 
-test('movement interpolation and phase durations scale at each original speed', () => {
-  for (const speed of [1, 2, 4]) {
-    const movement = startMovement([108, 96], 0, speed);
-    const step = 650 / speed;
-    assert.equal(advanceMovement(movement, 1.5 * step, speed), undefined);
-    assert.deepEqual(positionAt(movement, movement.progress), { x: 0.5, y: 9 });
-    assert.equal(advanceMovement(movement, 2 * step, speed), 'arrived');
-    movement.phase = 'return';
-    assert.equal(advanceMovement(movement, step * 0.58, speed), undefined);
-    assert.equal(advanceMovement(movement, 2 * step * 0.58, speed), 'finished');
-    for (const [phase, duration] of [
-      ['loss', 1050],
-      ['win', 800],
-    ]) {
-      movement.phase = phase;
-      assert.equal(advanceMovement(movement, duration / speed, speed), undefined);
-      assert.equal(advanceMovement(movement, duration / speed + 1, speed), 'finished');
-    }
+function nextMovementEvent(movement) {
+  for (let frame = 0; frame < 1000; frame++) {
+    const event = advanceMovement(movement, movement.lastFrame + 50);
+    if (event) return event;
   }
+  assert.fail(`Movement did not complete phase ${movement.phase}`);
+}
+
+test('a command walks from muster to the selected entry and back, including corners', () => {
+  for (const speed of [1, 2, 4]) {
+    const movement = startMovement([108, 96, 97], 0, speed);
+    assert.deepEqual(actorPositions(movement), actorPositions(null));
+    for (let i = 1; i < movement.points.length; i++) {
+      const a = movement.points[i - 1],
+        b = movement.points[i];
+      assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1);
+    }
+    let now = 0;
+    const end = movement.points.length - 1;
+    for (let i = 1; i <= end; i++) {
+      let event;
+      for (let f = 0; f < 20; f++) event = advanceMovement(movement, (now += 50 / speed));
+      assert.deepEqual(actorPositions(movement).prisoner, movement.points[i]);
+      assert.equal(event, i === end ? 'arrived' : undefined);
+    }
+    const arrival = actorPositions(movement);
+    movement.phase = 'return';
+    movement.elapsed = 0;
+    assert.deepEqual(actorPositions(movement), arrival);
+    assert.equal(nextMovementEvent(movement), 'finished');
+    assert.deepEqual(actorPositions(movement), actorPositions(null));
+  }
+});
+
+test('a suspended frame cannot skip a tile, and a loss holds the escort before a solo return', () => {
+  const movement = startMovement([113], 0, 1);
+  advanceMovement(movement, 60000);
+  assert.ok(movement.progress > 0 && movement.progress < 0.1);
+  assert.equal(nextMovementEvent(movement), 'arrived');
+  let now = movement.lastFrame;
+  movement.phase = 'loss';
+  movement.elapsed = 0;
+  const atLoss = actorPositions(movement);
+  for (let i = 0; i < 39; i++) advanceMovement(movement, (now += 50));
+  assert.equal(movement.phase, 'loss');
+  assert.deepEqual(actorPositions(movement), atLoss);
+  advanceMovement(movement, (now += 50));
+  assert.equal(movement.phase, 'escortReturn');
+  assert.ok(prisonerAbsent(movement));
+  assert.deepEqual(actorPositions(movement), atLoss);
+  assert.equal(nextMovementEvent(movement), 'finished');
+  assert.deepEqual(actorPositions(movement).escort, actorPositions(null).escort);
 });

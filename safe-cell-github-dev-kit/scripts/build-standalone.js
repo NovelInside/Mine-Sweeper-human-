@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
+import { extname } from 'node:path';
+import { tracks } from '../assets/audio/tracks.js';
 
 const html = await readFile('index.html', 'utf8');
 const css = await readFile('style.css', 'utf8');
@@ -12,8 +14,27 @@ for (const images of Object.values(manifest.fields)) {
     images[role] = `data:image/png;base64,${png.toString('base64')}`;
   }
 }
+// Keep configured audio files available when the standalone game runs offline.
+const audio = structuredClone(tracks);
+const types = {
+  '.ogg': 'audio/ogg',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+};
+for (const group of Object.values(audio)) {
+  for (const [key, path] of Object.entries(group)) {
+    if (!path) continue;
+    const file = await readFile(`assets/audio/${path}`);
+    group[key] =
+      `data:${types[extname(path).toLowerCase()] ?? 'application/octet-stream'};base64,${file.toString('base64')}`;
+  }
+}
 const bundle = await build({
-  define: { EMBEDDED_ART_MANIFEST: JSON.stringify(manifest) },
+  define: {
+    EMBEDDED_AUDIO_TRACKS: JSON.stringify(audio),
+    EMBEDDED_ART_MANIFEST: JSON.stringify(manifest),
+  },
   entryPoints: ['app.js'],
   bundle: true,
   format: 'iife',
