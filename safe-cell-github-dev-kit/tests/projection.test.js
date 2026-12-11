@@ -8,10 +8,10 @@ const border = JSON.parse(
   readFileSync(new URL('../assets/rework/manifest.json', import.meta.url)),
 ).background;
 
-const [mountain] = JSON.parse(
+const [mountain, capital] = JSON.parse(
   readFileSync(new URL('../assets/rework/scenes-extension.json', import.meta.url)),
 ).scenes;
-const scenes = [border, mountain, null];
+const scenes = [border, mountain, capital];
 
 test('the border projection fits the manifest corners and places the muster in the foreground', () => {
   const stage = stages[0];
@@ -44,15 +44,21 @@ test('clicking each tile center in all three projections returns its board index
   }
 });
 
-test('the 7×6 mountain scene uses all four manifest corners and excludes the assembly area', () => {
-  const stage = stages[mountain.stage_id - 1];
-  assert.deepEqual([stage.width, stage.height], [mountain.columns, mountain.rows]);
-  const { project, hitTile } = fieldProjection(stage, mountain, { width: 1080, height: 720 });
-  const corners = [[0, 0], [7, 0], [7, 6], [0, 6]];
-  for (const [i, [col, row]] of corners.entries()) {
-    const { x, y } = project(col, row);
-    assert.ok(Math.abs(x / 1080 - mountain.grid_quad[i][0]) < 1e-10);
-    assert.ok(Math.abs(y / 720 - mountain.grid_quad[i][1]) < 1e-10);
-  }
-  assert.equal(hitTile(project(3.5, 7.5)), -1);
-});
+for (const scene of [mountain, capital]) {
+  test(`${scene.name} uses its four manifest corners and foreground assembly line`, () => {
+    const stage = stages[scene.stage_id - 1];
+    const { width, height } = stage;
+    assert.deepEqual([width, height], [scene.columns, scene.rows]);
+    const canvas = { width: 1080, height: 720 };
+    const { project, hitTile } = fieldProjection(stage, scene, canvas);
+    const corners = [[0, 0], [width, 0], [width, height], [0, height]];
+    for (const [i, [col, row]] of corners.entries()) {
+      const { x, y } = project(col, row);
+      assert.ok(Math.abs(x / canvas.width - scene.grid_quad[i][0]) < 1e-10);
+      assert.ok(Math.abs(y / canvas.height - scene.grid_quad[i][1]) < 1e-10);
+    }
+    const muster = project(width / 2, height + 1.5);
+    assert.ok(Math.abs(muster.y / canvas.height - scene.assembly_y) < 1e-10);
+    assert.equal(hitTile(muster), -1);
+  });
+}

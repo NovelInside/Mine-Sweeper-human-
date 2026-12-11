@@ -1,6 +1,6 @@
 # Backlog
 
-Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and documented. Creator listening review is pending.
+Release candidate: the three-field campaign, full scenes, narrative and built-in audio are integrated. Rows below record the acceptance criteria at each milestone. Final creator play/listening review, merge and verification on the public Pages site are pending.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
@@ -19,4 +19,5 @@ Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and
 | ART-REWORK | First-field full scene and unified character sprites | Verify aligned 5×5 grid, four six-frame walks for both roles, and timed escort return. First-field review precedes later background replacements | ASSET-03 |
 | NARRATIVE-01 | Mine Sweeper title, short briefing, rare hesitation and three campaign endings | Check title return, optional interruption, roster counts and memorial in both builds. Creator play review pending | ART-REWORK, GAME-02 |
 | PRESENTATION-FINAL | Mountain full scene, scene audio and local Ogg audition | Check the 7×6 projection, start gesture, sound cues and silence, one-shot ending, and local-only playback in both builds. Creator review pending | ART-REWORK, NARRATIVE-01, AUD-02 |
-| QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | PRESENTATION-FINAL |
+| RELEASE-01 | Capital full scene, final credits and distributable game | 8×8 grid, clicks, feet and impact on the capital avenue; both builds play the campaign with original audio. Pages artifact tested under the project path | PRESENTATION-FINAL, ART-CAPITAL |
+| QA-01 | Release testing and publication | Local Chromium and unit checks complete. After creator approval and merge, publish the tested artifact and verify the live Pages URL | RELEASE-01 |

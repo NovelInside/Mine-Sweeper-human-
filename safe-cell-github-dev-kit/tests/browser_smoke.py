@@ -3,8 +3,9 @@ import argparse
 import shutil
 import json
 from pathlib import Path
+from browser_art import trace_art
 from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback, verify_local_loader
-from game_frames import advance, click_tile, enter_campaign, finish, install
+from game_frames import advance, click_tile, enter_campaign, finish, install, tile_position
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -28,6 +29,7 @@ def play(page, url, captures):
         };
     """)
     install(page)
+    trace_art(page)
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     page.goto(url)
@@ -99,10 +101,9 @@ def play(page, url, captures):
         map_click(stage)
         expect(find("#field.pixel-art")).to_be_visible()
         advance(page, 32)
-        if stage == 1:
-            expect(find("#field.rework-scene")).to_be_visible()
-            box = find("#field").bounding_box()
-            assert abs(box["width"] / box["height"] - 1.5) < 0.005
+        expect(find("#field.rework-scene")).to_be_visible()
+        box = find("#field").bounding_box()
+        assert abs(box["width"] / box["height"] - 1.5) < 0.005
         capture("field", ("01-southern-border", "02-inland-mountains", "03-capital-defenses")[stage])
         if stage == 0:
             for speed in (2, 4, 1):
@@ -144,6 +145,25 @@ def play(page, url, captures):
             finish(page)
             expect(find("#prisoner")).to_contain_text("0004")
             expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("1")
+        if stage == 2:
+            def verify_contact(point, col, row):
+                canvas = find("#field")
+                box = canvas.bounding_box()
+                x, y = tile_position(canvas, width, height, col, row)
+                assert abs(point["x"] / 1080 - (x - box["x"]) / box["width"]) < 1e-5
+                assert abs(point["y"] / 720 - (y - box["y"]) / box["height"]) < 1e-5
+
+            tile(3, 7)
+            impact = page.evaluate("""() => {
+              for (let i = 0; i < 400; i++) {
+                testFrames.advance(40);
+                if (effects.blast && effects.smoke) return effects;
+              }
+              throw Error('Expected a visible impact at the capital entry');
+            }""")
+            for effect in ("blast", "smoke"):
+                verify_contact(impact[effect], 3, 7)
+            finish(page)
         expect(find("#battleStats .stat").last.locator("b")).to_have_text("?")
         expect(find("#field")).to_have_attribute("aria-label", f"{width}열 {height}행 가상 지뢰밭")
         paths = [
@@ -158,6 +178,8 @@ def play(page, url, captures):
             visited.add((col, row))
             expect(find("#message")).to_contain_text("생존")
             expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(len(visited)))
+            if stage == 2 and row == 7:
+                verify_contact(page.evaluate("poses.prisoner"), col, row)
             if stage == 0:
                 expect(find("#prisoner")).to_contain_text("0003")
         previous_prisoner = find("#prisoner").inner_text()
@@ -167,11 +189,12 @@ def play(page, url, captures):
     expect(find("#modal h2")).to_have_text("작전 성공")
     expect(find(".ending-brand")).to_contain_text("Mine Sweeper")
     expect(find("#modal p").first).to_contain_text("수도 방어선")
-    expect(find("#modal .stat b")).to_have_text(["3 / 3", "50", "3", "47"])
+    expect(find("#modal .stat b")).to_have_text(["3 / 3", "50", "4", "46"])
     memorial = find(".memorial li").all_text_contents()
-    assert len(memorial) == 3, memorial
+    assert len(memorial) == 4, memorial
     assert all(line.endswith("남부 국경") for line in memorial[:2]), memorial
     assert memorial[2].endswith("내륙 산악지대"), memorial
+    assert memorial[3].endswith("수도 방어선"), memorial
     capture("modalContent", "ending-complete")
     # Verify title return after success, including that beginning a new campaign resets the roster.
     find("#returnTitle").click()

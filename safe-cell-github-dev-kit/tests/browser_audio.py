@@ -2,6 +2,7 @@
 import base64
 import io
 import wave
+from urllib.parse import urljoin
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -274,7 +275,7 @@ def verify_local_loader(browser, url):
         page.click("#clearLocalAudio")
         expect(status).to_have_text("내장 음원을 사용합니다.")
         assert page.evaluate("localPlays.filter(m => m.src.startsWith('blob:')).every(m => m.paused)")
-        assert all(r.startswith(url.split("/safe-cell-github-dev-kit/")[0]) or r.startswith(("blob:", "data:"))
+        assert all(r.startswith((urljoin(url, "./"), "blob:", "data:"))
                    for r in requests), requests
         assert not page.evaluate("Object.values(localStorage).some(value => value.includes('blob:'))")
     finally:

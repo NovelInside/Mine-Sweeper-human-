@@ -1,4 +1,4 @@
-import { artCatalog } from './art-catalog.js';
+import { artCatalog, artManifestPaths } from './art-catalog.js';
 import { stages } from './maps.js';
 
 async function readManifest(base, path) {
@@ -10,7 +10,7 @@ async function readManifest(base, path) {
 export async function loadArt() {
   const base = new URL('./assets/', document.baseURI);
   const catalog = typeof EMBEDDED_ART_MANIFEST !== 'undefined' ? EMBEDDED_ART_MANIFEST
-    : artCatalog(...await Promise.all(['manifest.json', 'v03/manifest.json', 'rework/manifest.json', 'rework/scenes-extension.json'].map(path => readManifest(base, path))));
+    : artCatalog(...await Promise.all(artManifestPaths.map(path => readManifest(base, path))));
   if (catalog.world.nodes.length !== stages.length || catalog.world.nodes.some((node, index) => {
     const stage = stages[index];
     return node.id !== index + 1 || node.name !== stage.name ||
