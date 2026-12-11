@@ -19,5 +19,20 @@
     "height": 64,
     "hazards_hidden_until_revealed": true
   },
-  "backgrounds": "decorative horizon strips, not full board backgrounds"
+  "backgrounds": "decorative horizon strips, not full board backgrounds",
+  "fields": {
+    "southernBorder": {
+      "horizon": "backgrounds/01_border_panorama.png",
+      "soil": "terrain/soil.png",
+      "grass": "terrain/grass.png",
+      "weeds": "terrain/weeds.png",
+      "mud": "terrain/mud.png",
+      "sandbags": "terrain/sandbags.png",
+      "crater": "terrain/crater.png",
+      "prisonerIdle": "characters/prisoner_idle_north.png",
+      "prisonerWalk": "characters/prisoner_walk_north.png",
+      "escortIdle": "characters/escort_idle_north.png",
+      "escortWalk": "characters/escort_walk_north.png"
+    }
+  }
 }

@@ -15,7 +15,8 @@
 
 - Node.js 18 이상에서 `npm test`로 규칙·캠페인·이동 시간 테스트를 실행한다.
 - 위 정적 서버를 실행한 뒤 Python Playwright와 Chromium이 설치된 환경에서 `python tests/browser_smoke.py http://localhost:8000/index.html`을 실행한다. 단일 파일판은 같은 명령의 파일명을 `standalone.html`로 바꿔 검사한다.
-- 소스 또는 CSS 변경 후 `npm ci`와 `npm run build:standalone`으로 배포용 `standalone.html`을 갱신한다. esbuild는 단일 파일판을 만드는 개발 도구다.
+- 첫 전장 아트 검사는 `python tests/browser_art.py http://localhost:8000/index.html`을 사용한다. `--captures 경로`를 추가하면 전장과 북향 보행을 PNG로 저장한다. 사용 중인 PNG 경로와 프레임 규격은 `assets/manifest.json`에 있다.
+- 소스, 에셋 또는 CSS 변경 후 `npm ci`와 `npm run build:standalone`으로 배포용 `standalone.html`을 갱신한다. esbuild는 단일 파일판을 만드는 개발 도구다.
 
 ## 개발
 - [AI 개발 지침](AGENTS.md)

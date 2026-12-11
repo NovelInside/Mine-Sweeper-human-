@@ -1,9 +1,10 @@
 // SAFE CELL v0.2 — based on Ania Kubow's Minesweeper (MIT, 2020).
-import { W } from './src/maps.js';
+import { W, stages } from './src/maps.js';
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
 import { startMovement, advanceMovement } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
+import { loadFieldArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
 import { toggleSound, playSound } from './src/audio.js';
 
@@ -12,6 +13,15 @@ let inBattle = false;
 const renderer = createRenderer(
   ...['field', 'worldCanvas', 'closeup'].map((id) => document.getElementById(id)),
 );
+let borderArt;
+loadFieldArt(stages[0].art)
+  .then((art) => {
+    borderArt = art;
+    if (inBattle && stages[scene.field.index].art === art.id) renderer.buildTerrain(scene.field, art);
+  })
+  .catch((error) =>
+    console.warn('First-field artwork unavailable; using procedural graphics.', error),
+  );
 const ui = createUI({
   enterStage,
   click,
@@ -58,7 +68,7 @@ function enterStage(index) {
   scene.field = field;
   scene.hover = -1;
   ui.showBattle(index);
-  renderer.buildTerrain(field);
+  renderer.buildTerrain(field, borderArt);
   refreshBattle();
   renderer.drawField(performance.now(), scene);
 }
