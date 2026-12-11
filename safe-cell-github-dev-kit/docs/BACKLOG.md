@@ -12,6 +12,8 @@ Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and
 | ANIM-01 | Tile-step walking and consequence pacing | Smooth frame sequence, no teleportation, input locked while moving | ART-02, MAP-01 |
 | AUD-01 | Audio playback module and controls | Separate levels, loop/mute, no overlapping duplicate cues | DEV-01 |
 | AUD-02 | Original/licensed sound and music assets | Listening review, sources recorded, no missing asset errors | AUD-01 |
+| GAME-02 | Continuous exploration and five sized puzzle fields | Per-step movement, connected mazes, playback diagnostics and both browser builds tested. Creator play review pending | MAP-01, ANIM-01, AUD-02 |
 | SLICE-01 | Polish first battlefield | End-to-end playtest and creator approval | MAP-01, ANIM-01, AUD-02 |
-| CAMP-01 | Expand remaining stages and world map | Each map validated and playtested; progression and final ending | SLICE-01 |
+| CAMP-01 | Expand remaining stages and world map | Each map validated and playtested; progression and final ending | GAME-02 | Continuous exploration and five sized puzzle fields | Per-step movement, connected mazes, playback diagnostics and both browser builds tested. Creator play review pending | MAP-01, ANIM-01, AUD-02 |
+| SLICE-01 |
 | QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | CAMP-01 |

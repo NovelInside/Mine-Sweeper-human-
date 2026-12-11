@@ -59,7 +59,11 @@ export function openField(campaign, index, random = Math.random) {
   if (campaign.ended || index !== campaign.completed || !stages[index]) return null;
   return (campaign.fields[index] ??= {
     index,
-    tiles: createBoard(stages[index], random),
+    width: stages[index].width,
+    height: stages[index].height,
+    position: null,
+    trail: [],
+    tiles: createBoard(stages[index]),
     log: [],
     dead: [],
     commands: 0,

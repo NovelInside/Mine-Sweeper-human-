@@ -26,9 +26,29 @@ export class GameAudio {
     this.catalog = catalog;
     this.settings = savedSettings();
     this.scene = null;
+    this.status = { music: '대기', ambience: '대기', sfx: '대기' };
     this.unlocked = false;
     this.loops = new Map();
     this.effects = new Map();
+  }
+
+  report(channel, message) {
+    this.status[channel] = message;
+    this.onStatus?.();
+  }
+
+  playbackError(media, error) {
+    const reason = { 2: '네트워크 오류', 3: '디코딩 오류', 4: '지원되지 않는 음원' };
+    return reason[media.error?.code] ?? (error?.name === 'NotAllowedError' ? '재생 거부' : '재생 실패');
+  }
+
+  diagnosticText() {
+    if (this.settings.muted) return '음소거';
+    if (!this.unlocked) return '사용자 입력 대기';
+    if (!this.scene) return '장면 정적';
+    return Object.entries({music: '음악', ambience: '환경음', sfx: '효과음'}).map(
+      ([key, label]) => label + ' ' + Math.round(this.settings[key] * 100) + '% · ' + this.status[key]
+    ).join(' / ');
   }
 
   save() {
@@ -43,6 +63,7 @@ export class GameAudio {
     this.unlocked = true;
     if (this.context?.state === 'suspended') this.context.resume().catch(() => {});
     this.syncLoops();
+    this.onStatus?.();
   }
 
   setMuted(muted) {
@@ -50,6 +71,7 @@ export class GameAudio {
     this.save();
     if (muted) this.stopEffects();
     this.syncLoops();
+    this.onStatus?.();
   }
 
   setLevel(channel, level) {
@@ -62,6 +84,7 @@ export class GameAudio {
         if (cue.media) cue.media.volume = this.settings.sfx;
       }
     } else this.syncLoops();
+    this.onStatus?.();
   }
 
   setScene(scene) {
@@ -69,6 +92,7 @@ export class GameAudio {
     this.scene = scene;
     this.stopEffects();
     this.syncLoops();
+    this.onStatus?.();
   }
 
   media(path) {
@@ -84,7 +108,10 @@ export class GameAudio {
         current.media.pause();
         this.loops.delete(channel);
       }
-      if (!path) continue;
+      if (!path) {
+        this.report(channel, '대기');
+        continue;
+      }
       if (current?.path === path) {
         current.media.volume = this.settings[channel];
         continue;
@@ -93,15 +120,27 @@ export class GameAudio {
       media.loop = true;
       media.volume = this.settings[channel];
       this.loops.set(channel, { path, media });
-      media.play().catch(() => {
-        if (this.loops.get(channel)?.media === media) this.loops.delete(channel);
-      });
+      this.report(channel, '로딩');
+      const failed = (error) => {
+        if (this.loops.get(channel)?.media !== media) return;
+        this.loops.delete(channel);
+        this.report(channel, this.playbackError(media, error));
+      };
+      media.onerror = failed;
+      media.onwaiting = () => {
+        if (this.loops.get(channel)?.media === media) this.report(channel, '버퍼링');
+      };
+      media.onplaying = () => {
+        if (this.loops.get(channel)?.media === media) this.report(channel, '재생 중');
+      };
+      media.play().then(media.onplaying, failed);
     }
   }
 
   stopEffects() {
     for (const cue of this.effects.values()) cue.stop();
     this.effects.clear();
+    this.report('sfx', '대기');
   }
 
   playEffect(kind) {
@@ -120,12 +159,19 @@ export class GameAudio {
       this.effects.set(kind, cue);
       media.volume = this.settings.sfx;
       media.onended = () => {
-        if (this.effects.get(kind) === cue) this.effects.delete(kind);
+        if (this.effects.get(kind) === cue) {
+          this.effects.delete(kind);
+          this.report('sfx', '재생 완료');
+        }
       };
-      const fallback = () => {
+      media.onplaying = () => {
+        if (this.effects.get(kind) === cue) this.report('sfx', '재생 중');
+      };
+      const fallback = (error) => {
         if (this.effects.get(kind) !== cue) return;
         this.effects.delete(kind);
         media.pause();
+        this.report('sfx', this.playbackError(media, error) + ' · 합성음 대체 시도');
         this.synth(kind);
       };
       media.onerror = fallback;

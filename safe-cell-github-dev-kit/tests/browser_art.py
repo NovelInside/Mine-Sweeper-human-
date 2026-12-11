@@ -19,7 +19,7 @@ def compare_layouts(page):
       canvas.width = 1000;
       canvas.height = 720;
       const renderer = createRenderer(canvas, canvas.cloneNode(), canvas.cloneNode());
-      const field = {index: 0, seed: 42, tiles: createBoard(stages[0])};
+      const field = {...stages[0], index: 0, seed: 42, tiles: createBoard(stages[0])};
       const scene = {campaign: {queue: []}, field, speed: 1, hover: -1};
       function pixels(pack) {
         renderer.buildTerrain(field, pack);
@@ -78,22 +78,17 @@ def play(page, url, captures):
 
     def step(row):
         box = field.bounding_box()
-        gy = row + 0.5
-        x = 500 - 0.5 * 61 * (0.76 + gy * 0.025)
+        gy = row + 5.5
+        x = 500
         page.mouse.click(box["x"] + x * box["width"] / 1000,
                          box["y"] + (93 + gy * 49) * box["height"] / 720)
 
     capture("southern-border")
-    for row in (9, 8):
-        step(row)
-        finish(page)
-        expect(page.locator("#message")).to_contain_text("생존")
-
-    step(7)
-    advance(page, 1400)
+    step(4)
+    advance(page, 100)
     frames = []
     for _ in range(7):
-        advance(page, 140)
+        advance(page, 417)
         poses = page.evaluate("[...walkSheets.values()]")
         assert len(poses) == 2, "Both walking sheets must render on the field"
         prisoner, escort = poses

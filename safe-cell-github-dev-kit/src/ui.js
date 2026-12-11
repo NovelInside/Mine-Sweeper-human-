@@ -39,7 +39,10 @@ export function createUI({
 }) {
   const canvas = $('field'),
     map = $('worldCanvas');
+  let stage = stages[0];
   function showBattle(index) {
+    stage = stages[index];
+    canvas.setAttribute('aria-label', `${stage.width}열 ${stage.height}행 가상 지뢰밭`);
     $('world').classList.add('hidden');
     $('battle').classList.remove('hidden');
     $('battleCode').textContent = 'FIELD / ' + pad(index + 1);
@@ -137,15 +140,15 @@ export function createUI({
     };
   }
   canvas.addEventListener('pointermove', (e) => {
-    setHover(hitTile(coords(e, canvas)));
+    setHover(hitTile(coords(e, canvas), stage));
   });
   canvas.addEventListener('pointerleave', () => {
     setHover(-1);
   });
-  canvas.addEventListener('click', (e) => click(hitTile(coords(e, canvas))));
+  canvas.addEventListener('click', (e) => click(hitTile(coords(e, canvas), stage)));
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    addFlag(hitTile(coords(e, canvas)));
+    addFlag(hitTile(coords(e, canvas), stage));
   });
   map.addEventListener('click', (e) => {
     let p = coords(e, map);
@@ -157,7 +160,24 @@ export function createUI({
     $('audio').textContent = enabled ? '소리 켜짐' : '소리 꺼짐';
     $('audio').setAttribute('aria-pressed', String(enabled));
   }
+  audio.onStatus = () => {
+    $('audioStatus').textContent = audio.diagnosticText();
+    if (audio.settings.muted) return;
+    const audibleLoop = ['music', 'ambience'].some(
+      channel => audio.status[channel] === '재생 중' && audio.settings[channel] > 0
+    );
+    let label = '소리 상태 확인';
+    if (!audio.unlocked) label = '소리 입력 대기';
+    else if (!audio.scene) label = '장면 정적';
+    else if (audibleLoop) label = '소리 켜짐';
+    $('audio').textContent = label;
+  };
+  $('retryAudio').onclick = () => {
+    audio.unlock();
+    audio.playEffect('safe');
+  };
   showMute();
+  audio.onStatus();
   // Browsers require a user gesture even when an enabled preference was restored.
   const unlock = () => audio.unlock();
   document.addEventListener('click', unlock, { capture: true, once: true });
@@ -169,6 +189,7 @@ export function createUI({
       audio.playEffect('safe');
     }
     showMute();
+    audio.onStatus();
   };
   for (const channel of ['music', 'ambience', 'sfx']) {
     const slider = $(channel);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { W, H, N, stages } from '../src/maps.js';
+import { stages } from '../src/maps.js';
 import {
   createBoard,
   hasRoute,
@@ -13,7 +13,7 @@ import { createCampaign, openField, recordLoss, completeField } from '../src/cam
 import {
   startMovement,
   advanceMovement,
-  actorPositions,
+  actorPositions, restingPose, restingTrail,
   prisonerAbsent,
 } from '../src/animation.js';
 
@@ -24,50 +24,35 @@ function seededRandom(seed) {
   };
 }
 
-test('the four procedural fields keep their original dimensions and densities', () => {
-  assert.deepEqual([W, H], [12, 10]);
-  const random = seededRandom(42);
-  const counts = stages.slice(1).map((stage) => {
-    const tiles = createBoard(stage, random);
-    assert.equal(tiles.length, N);
-    assert.ok(
-      tiles.every((t, i) => t.i === i && !t.checked && !t.flag && !t.attempts && !t.losses),
-    );
-    assert.ok(hasRoute(tiles.map((t) => t.kind)));
-    return tiles.filter((t) => t.kind === 'bomb').length;
-  });
-  assert.deepEqual(counts, [36, 39, 43, 46]);
+test('all five fields have the approved dimensions', () => {
+  assert.deepEqual(stages.map(s => [s.width, s.height]), [[5,5],[7,6],[8,8],[10,9],[12,10]]);
 });
 
-test('an impassable shuffle uses the existing fallback column', () => {
-  const tiles = createBoard(stages[1], () => 0.999999);
-  for (let row = 0; row < H; row++) assert.equal(tiles[row * W + 5].kind, 'valid');
-  assert.equal(tiles[N - 1].kind, 'bomb');
-});
-
-test('only the target is revealed and movement uses connected orthogonal safe cells', () => {
-  const field = { tiles: createBoard({ density: 0 }, seededRandom(0)) };
-  assert.deepEqual(neighbors(11), [10, 23]);
-  assert.equal(planMove(field, 96).status, 'unreachable');
-  assert.deepEqual(planMove(field, 108), { status: 'move', path: [108] });
-  assert.equal(revealTile(field.tiles[108]), 'return');
-  assert.equal(field.tiles.filter((t) => t.checked).length, 1);
-  assert.deepEqual(planMove(field, 96).path, [108, 96]);
-  assert.equal(planMove(field, 97).status, 'unreachable');
-  assert.equal(planMove(field, 108).status, 'ignore');
-  assert.equal(revealTile(field.tiles[0]), 'win');
+test('one prisoner changes direction, revisits safety and cannot skip or wrap cells', () => {
+  const campaign = createCampaign(), field = openField(campaign, 0);
+  const person = campaign.queue[0];
+  assert.equal(planMove(field, 17).status, 'unreachable');
+  for (const i of [22,17,12,7,6,7,8,3]) {
+    assert.equal(planMove(field, i).status, 'move');
+    assert.equal(revealTile(field, i), i === 3 ? 'win' : 'idle');
+    assert.equal(field.position, i);
+    assert.equal(openField(campaign, 0).position, i);
+    assert.equal(campaign.queue[0], person);
+  }
+  assert.equal(field.tiles.filter(t => t.checked).length, 7);
+  assert.ok(!neighbors(5, field).includes(4));
 });
 
 test('a flag blocks orders and a known hazard remains lethal on repeat', () => {
   const campaign = createCampaign();
   const field = openField(campaign, 0, () => 0.999999);
-  const target = N - 1;
+  const target = field.tiles.length - 1;
   assert.ok(toggleFlag(field, target));
   assert.equal(planMove(field, target).status, 'flagged');
   assert.ok(toggleFlag(field, target));
   for (const status of ['move', 'confirm']) {
     assert.equal(planMove(field, target).status, status);
-    assert.equal(revealTile(field.tiles[target]), 'loss');
+    assert.equal(revealTile(field, target), 'loss');
     recordLoss(campaign, field);
   }
   assert.equal(toggleFlag(field, target), false);
@@ -108,34 +93,23 @@ function nextMovementEvent(movement) {
   assert.fail(`Movement did not complete phase ${movement.phase}`);
 }
 
-test('a command walks from muster to the selected entry and back, including corners', () => {
-  for (const speed of [1, 2, 4]) {
-    const movement = startMovement([108, 96, 97], 0, speed);
-    assert.deepEqual(actorPositions(movement), actorPositions(null));
-    for (let i = 1; i < movement.points.length; i++) {
-      const a = movement.points[i - 1],
-        b = movement.points[i];
-      assert.equal(Math.abs(a.x - b.x) + Math.abs(a.y - b.y), 1);
-    }
-    let now = 0;
-    const end = movement.points.length - 1;
-    for (let i = 1; i <= end; i++) {
-      let event;
-      for (let f = 0; f < 20; f++) event = advanceMovement(movement, (now += 50 / speed));
-      assert.deepEqual(actorPositions(movement).prisoner, movement.points[i]);
-      assert.equal(event, i === end ? 'arrived' : undefined);
-    }
-    const arrival = actorPositions(movement);
-    movement.phase = 'return';
-    movement.elapsed = 0;
-    assert.deepEqual(actorPositions(movement), arrival);
-    assert.equal(nextMovementEvent(movement), 'finished');
-    assert.deepEqual(actorPositions(movement), actorPositions(null));
+test('successive commands start at the resting feet and cover a tile in 2.5 seconds', () => {
+  const field = openField(createCampaign(), 0);
+  for (const target of [22,17,12,7,6,7]) {
+    const movement = startMovement(field, target, 0, 1);
+    assert.deepEqual(actorPositions(movement), actorPositions(restingPose(field)));
+    const segments = movement.points.length - 1 - movement.start;
+    for (let t = 50; t <= segments * 2500; t += 50)
+      assert.equal(advanceMovement(movement,t), t === segments * 2500 ? 'arrived' : undefined);
+    revealTile(field, target);
+    field.trail = restingTrail(movement.points);
+    assert.deepEqual(actorPositions(movement), actorPositions(restingPose(field)));
   }
 });
 
 test('a suspended frame cannot skip a tile, and a loss holds the escort before a solo return', () => {
-  const movement = startMovement([113], 0, 1);
+  const field = openField(createCampaign(), 0);
+  const movement = startMovement(field, 21, 0, 1);
   advanceMovement(movement, 60000);
   assert.ok(movement.progress > 0 && movement.progress < 0.1);
   assert.equal(nextMovementEvent(movement), 'arrived');
@@ -151,5 +125,5 @@ test('a suspended frame cannot skip a tile, and a loss holds the escort before a
   assert.ok(prisonerAbsent(movement));
   assert.deepEqual(actorPositions(movement), atLoss);
   assert.equal(nextMovementEvent(movement), 'finished');
-  assert.deepEqual(actorPositions(movement).escort, actorPositions(null).escort);
+  assert.deepEqual(actorPositions(movement).escort, actorPositions(restingPose(field)).escort);
 });

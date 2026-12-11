@@ -1,8 +1,8 @@
 // SAFE CELL v0.2 — based on Ania Kubow's Minesweeper (MIT, 2020).
-import { W, stages } from './src/maps.js';
+import { stages } from './src/maps.js';
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
-import { startMovement, advanceMovement } from './src/animation.js';
+import { startMovement, advanceMovement, restingTrail } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
 import { loadFieldArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
@@ -108,18 +108,19 @@ function click(index) {
   if (move.status === 'ignore') return;
   if (move.status === 'flagged') return record('표시된 칸입니다. 우클릭으로 표시를 해제하십시오.');
   if (move.status === 'unreachable')
-    return record('남쪽 경계 또는 확인된 안전 구역에 인접한 칸을 선택하십시오.');
+    return record('첫 투입은 남쪽 경계에서, 이후에는 현재 위치에 인접한 칸을 선택하십시오.');
   if (!scene.campaign.queue.length) return endCampaign('exhausted');
-  if (move.status === 'confirm') return ui.confirmRepeat(() => dispatch(index, move.path));
-  dispatch(index, move.path);
+  if (move.status === 'confirm') return ui.confirmRepeat(() => dispatch(index));
+  dispatch(index);
 }
 
-function dispatch(index, path) {
+function dispatch(index) {
   if (!canCommand()) return;
-  scene.animation = startMovement(path, performance.now(), scene.speed);
+  scene.animation = startMovement(scene.field, index, performance.now(), scene.speed);
   scene.animation.person = scene.campaign.queue[0];
   scene.field.commands++;
   scene.campaign.commands++;
+  const W = scene.field.width;
   const cell =
     String.fromCharCode(65 + (index % W)) +
     '-' +
@@ -130,13 +131,16 @@ function dispatch(index, path) {
 
 function arrive(movement) {
   const { campaign, field } = scene;
-  movement.phase = revealTile(field.tiles[movement.target]);
+  movement.phase = revealTile(field, movement.target);
   movement.elapsed = 0;
   if (movement.phase === 'loss') {
+    field.trail = [];
     const p = recordLoss(campaign, field);
     audio.setScene(null);
     record(`${p.name}, ${p.age}세. 사망. 해당 칸은 여전히 위험합니다.`, 'loss');
   } else {
+    field.trail = restingTrail(movement.points);
+    if (movement.phase === 'idle') scene.animation = null;
     record(`${campaign.queue[0].name} 생존. 해당 칸의 안전을 확인했습니다.`, 'good');
     audio.playEffect('safe');
   }

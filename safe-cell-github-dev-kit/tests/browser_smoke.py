@@ -2,7 +2,7 @@
 import argparse
 import shutil
 from pathlib import Path
-from browser_audio import verify_file_playback, verify_shipped_audio
+from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
 from game_frames import advance, finish, install
 from playwright.sync_api import expect, sync_playwright
 
@@ -12,7 +12,6 @@ def play(page, url, captures):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("requestfailed", lambda request: errors.append(request.url))
     page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
-    # An identity shuffle forces the existing column-5 route fallback on the four procedural fields.
     page.add_init_script("""Math.random = () => 0.999999;
         window.playedTones = [];
         const start = OscillatorNode.prototype.start;
@@ -35,11 +34,13 @@ def play(page, url, captures):
             captures.mkdir(parents=True, exist_ok=True)
             find("#" + canvas_id).screenshot(path=captures / (name + ".png"))
 
+    width, height = 5, 5
+
     def tile(col, row, button="left"):
         canvas = find("#field")
         box = canvas.bounding_box()
-        y = row + 0.5
-        x = 500 + (col + 0.5 - 6) * 61 * (0.76 + y * 0.025)
+        y = row + 0.5 + 10 - height
+        x = 500 + (col + 0.5 - width / 2) * 61 * (0.76 + y * 0.025)
         page.mouse.click(box["x"] + x * box["width"] / 1000,
                          box["y"] + (93 + y * 49) * box["height"] / 720, button=button)
 
@@ -57,7 +58,7 @@ def play(page, url, captures):
     find("#audio").click()
     expect(find("#audio")).to_have_attribute("aria-pressed", "true")
     assert page.evaluate("playedTones") == []
-    for stage in range(5):
+    for stage, (width, height) in enumerate([(5,5),(7,6),(8,8),(10,9),(12,10)]):
         if stage == 0:
             box = find("#worldCanvas").bounding_box()
             page.mouse.click(box["x"] + 466 / 1000 * box["width"],
@@ -71,18 +72,18 @@ def play(page, url, captures):
             for speed in (2, 4, 1):
                 find("#speed").click()
                 expect(find("#speed")).to_have_text(f"속도 {speed}×")
-            tile(5, 4)
+            tile(2, 2)
             expect(find("#message")).to_contain_text("인접한 칸")
-            tile(5, 9, "right")
-            tile(5, 9)
+            tile(2, 4, "right")
+            tile(2, 4)
             expect(find("#message")).to_contain_text("표시된 칸")
-            tile(5, 9, "right")
-            tile(4, 9)
+            tile(2, 4, "right")
+            tile(1, 4)
             expect(find("#back")).to_be_disabled()
             advance(page, 320)
             expect(find("#cameraLabel")).to_contain_text("이동")
-            tile(5, 9)
-            advance(page, 2800)
+            tile(2, 4)
+            advance(page, 7300)
             expect(find("#cameraLabel")).to_contain_text("신호 끊김")
             expect(find("#back")).to_be_disabled()
             expect(find("#logCount")).to_have_text("4건")
@@ -94,27 +95,30 @@ def play(page, url, captures):
             find("#speed").click()
             find("#back").click()
             find(".stage:enabled").click()
-            tile(4, 9)
+            tile(1, 4)
             find("#cancelRepeat").click()
-            tile(4, 9)
+            tile(1, 4)
             find("#repeat").click()
             finish(page)
             expect(find("#battleStats .stat").nth(1).locator("b")).to_have_text("2")
         expect(find("#battleStats .stat").last.locator("b")).to_have_text("?")
-        if stage == 0:
-            # Known player inputs for the authored field, including a detour to a dead end.
-            path = [(5, 9), (5, 8), (5, 7), (6, 7), (7, 7),
-                    (8, 7), (9, 7), (10, 7), (10, 6), (10, 5), (9, 5),
-                    (7, 6), (7, 5), (6, 5), (5, 5), (4, 5), (4, 4),
-                    (4, 3), (5, 3), (6, 3), (6, 2), (6, 1), (6, 0)]
-        else:
-            path = [(5, row) for row in reversed(range(10))]
-        for confirmed, (col, row) in enumerate(path, start=1):
+        expect(find("#field")).to_have_attribute("aria-label", f"{width}열 {height}행 가상 지뢰밭")
+        paths = [
+            [(2, 4), (2, 3), (2, 2), (2, 1), (1, 1), (2, 1), (3, 1), (3, 0)],
+            [(3, 5), (3, 4), (2, 4), (1, 4), (1, 3), (0, 3), (0, 2), (0, 1), (0, 0)],
+            [(4, 7), (4, 6), (5, 6), (5, 5), (6, 5), (6, 4), (7, 4), (7, 3), (7, 2), (7, 1), (7, 0)],
+            [(5, 8), (5, 7), (6, 7), (7, 7), (7, 6), (7, 5), (8, 5), (8, 4), (8, 3), (7, 3), (7, 2), (6, 2), (6, 1), (5, 1), (5, 0)],
+            [(6, 9), (6, 8), (7, 8), (7, 7), (7, 6), (7, 5), (7, 4), (6, 4), (6, 3), (6, 2), (5, 2), (5, 1), (4, 1), (4, 0)],
+        ]
+        visited = set()
+        for col, row in paths[stage]:
             tile(col, row)
             finish(page)
+            visited.add((col, row))
+            expect(find("#message")).to_contain_text("생존")
+            expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(len(visited)))
             if stage == 0:
-                expect(find("#message")).to_contain_text("생존")
-                expect(find("#battleStats .stat").nth(2).locator("b")).to_have_text(str(confirmed))
+                expect(find("#prisoner")).to_contain_text("0003")
         if stage < 4:
             expect(find("#modal h2")).to_have_text("전장 확보")
             find("#continue").click()
@@ -133,8 +137,9 @@ def play(page, url, captures):
     expect(find("#modal h2")).to_have_text("작전 중단")
     find("#newGame").click()
     find(".stage:enabled").click()
+    width, height = 5, 5
     for loss in range(22):
-        tile(4, 9)
+        tile(1, 4)
         if loss:
             find("#repeat").click()
         finish(page)
@@ -165,6 +170,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
         if args.url.endswith("/index.html"):
             verify_file_playback(browser, args.url)
+        verify_denied_playback(browser, args.url)
         verify_shipped_audio(browser, args.url)
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)

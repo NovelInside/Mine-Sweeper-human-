@@ -118,3 +118,28 @@ test('invalid or unavailable storage allows play with sane volume defaults', (t)
   audio.setLevel('music', 0.6);
   assert.equal(audio.settings.music, 0.6);
 });
+
+test('diagnostics distinguish a rejected start, decoder failure and successful retry', async () => {
+  const { audio } = mixer();
+  let reject = true;
+  audio.media = () => ({
+    pause() {},
+    play() {
+      return reject ? Promise.reject(new DOMException('blocked', 'NotAllowedError')) : Promise.resolve();
+    },
+  });
+  assert.match(audio.diagnosticText(), /사용자 입력 대기/);
+  audio.unlock();
+  await Promise.resolve();
+  assert.match(audio.diagnosticText(), /재생 거부/);
+  reject = false;
+  audio.unlock();
+  await Promise.resolve();
+  assert.match(audio.diagnosticText(), /음악 50% · 재생 중/);
+  const media = audio.loops.get('music').media;
+  media.error = {code: 3};
+  media.onerror();
+  assert.match(audio.diagnosticText(), /디코딩 오류/);
+  audio.setMuted(true);
+  assert.equal(audio.diagnosticText(), '음소거');
+});
