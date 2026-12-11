@@ -54,6 +54,14 @@ jobs:
           base_url=http://127.0.0.1:8000/safe-cell-github-dev-kit
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 "$base_url/index.html" -o /dev/null
           for entry in index.html standalone.html; do
-            python tests/browser_smoke.py "$base_url/$entry"
-            python tests/browser_art.py "$base_url/$entry"
+            for test in browser_smoke.py browser_art.py; do
+              if ! python "tests/$test" "$base_url/$entry" > "$RUNNER_TEMP/browser-output" 2>&1; then
+                cat "$RUNNER_TEMP/browser-output"
+                while IFS= read -r message; do
+                  echo "::error title=$test $entry::$message"
+                done < "$RUNNER_TEMP/browser-output"
+                exit 1
+              fi
+              cat "$RUNNER_TEMP/browser-output"
+            done
           done
