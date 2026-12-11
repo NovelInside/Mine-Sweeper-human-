@@ -1,7 +1,7 @@
 // SAFE CELL v0.2 — based on Ania Kubow's Minesweeper (MIT, 2020).
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
-import { startMovement, advanceMovement, restingTrail, restingPose } from './src/animation.js';
+import { startMovement, advanceMovement, restingTrail } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
 import { loadArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
@@ -12,7 +12,7 @@ const audio = new GameAudio();
 const scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1 };
 let inBattle = false;
 const renderer = createRenderer(
-  ...['field', 'worldCanvas', 'closeup'].map((id) => document.getElementById(id)),
+  ...['field', 'worldCanvas'].map((id) => document.getElementById(id)),
 );
 let art;
 loadArt()
@@ -29,6 +29,7 @@ loadArt()
 const ui = createUI({
   enterStage,
   stageAt: (point) => renderer.hitStage(point, art),
+  tileAt: renderer.hitTile,
   click,
   addFlag,
   reset,
@@ -77,7 +78,6 @@ function enterStage(index) {
   renderer.buildTerrain(field, art);
   refreshBattle();
   renderer.drawField(performance.now(), scene);
-  ui.setCameraLabel(renderer.drawCloseup(restingPose(field)));
 }
 
 function refreshBattle() {
@@ -174,7 +174,7 @@ function tick(now) {
     }
     if (!scene.field.done && !scene.campaign.ended) {
       renderer.drawField(now, scene);
-      ui.setCameraLabel(renderer.drawCloseup(scene.animation ?? restingPose(scene.field)));
+      ui.setFieldPhase(scene.animation?.phase);
     }
   }
   requestAnimationFrame(tick);

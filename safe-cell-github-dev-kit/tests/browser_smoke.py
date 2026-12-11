@@ -4,7 +4,7 @@ import shutil
 import json
 from pathlib import Path
 from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
-from game_frames import advance, finish, install
+from game_frames import advance, click_tile, finish, install
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -55,12 +55,7 @@ def play(page, url, captures):
                          box["y"] + node["y"] * box["height"])
 
     def tile(col, row, button="left"):
-        canvas = find("#field")
-        box = canvas.bounding_box()
-        y = row + 0.5 + 10 - height
-        x = 500 + (col + 0.5 - width / 2) * 61 * (0.76 + y * 0.025)
-        page.mouse.click(box["x"] + x * box["width"] / 1000,
-                         box["y"] + (93 + y * 49) * box["height"] / 720, button=button)
+        click_tile(page, width, height, col, row, button)
 
     expect(find(".stage b")).to_have_text(["남부 국경", "내륙 산악지대", "수도 방어선"])
     expect(find(".stage:enabled")).to_have_count(1)
@@ -100,10 +95,10 @@ def play(page, url, captures):
             tile(1, 4)
             expect(find("#back")).to_be_disabled()
             advance(page, 320)
-            expect(find("#cameraLabel")).to_contain_text("이동")
+            expect(find("#fieldBanner")).to_contain_text("이동")
             tile(2, 4)
             advance(page, 8050)
-            expect(find("#cameraLabel")).to_contain_text("신호 끊김")
+            expect(find("#fieldBanner")).to_contain_text("신호 끊김")
             expect(find("#back")).to_be_disabled()
             expect(find("#logCount")).to_have_text("4건")
             finish(page)

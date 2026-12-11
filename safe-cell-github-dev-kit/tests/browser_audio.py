@@ -4,14 +4,12 @@ import wave
 
 from playwright.sync_api import expect
 
-from game_frames import advance, finish, install
+from game_frames import advance, click_tile, finish, install
 
 
 def click_entry_tile(page, column):
-    box = page.locator("#field").bounding_box()
-    x = 500 + (column + 0.5 - 2.5) * 61 * (0.76 + 9.5 * 0.025)
-    page.mouse.click(box["x"] + x * box["width"] / 1000,
-                     box["y"] + (93 + 9.5 * 49) * box["height"] / 720)
+    expect(page.locator("#field")).to_have_class("pixel-art rework-scene")
+    click_tile(page, 5, 5, column, 4)
 
 
 def verify_file_playback(browser, url):
@@ -59,7 +57,7 @@ def verify_file_playback(browser, url):
         assert page.evaluate("mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6")
         # Observe the 700 ms loss hold without relying on assertion backoff.
         page.wait_for_function(
-            "document.querySelector('#cameraLabel').textContent.includes('신호 끊김')",
+            "document.querySelector('#fieldBanner').textContent.includes('신호 끊김')",
             polling=50,
             timeout=15000,
         )
@@ -149,7 +147,7 @@ def verify_shipped_audio(browser, url):
 
         click_entry_tile(page, 1)
         advance(page, 3200)
-        expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김")
+        expect(page.locator("#fieldBanner")).to_contain_text("신호 끊김")
         expect(page.locator("#back")).to_be_disabled()
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         advance(page, 2100)

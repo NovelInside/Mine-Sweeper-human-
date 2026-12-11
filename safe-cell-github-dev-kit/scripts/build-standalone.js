@@ -9,7 +9,7 @@ const css = await readFile('style.css', 'utf8');
 const license = await readFile('LICENSE', 'utf8');
 // The offline release carries only the PNGs referenced by playable art sets.
 const manifest = artCatalog(...await Promise.all(
-  ['manifest.json', 'v03/manifest.json'].map(async path => JSON.parse(await readFile('assets/' + path, 'utf8'))),
+  ['manifest.json', 'v03/manifest.json', 'rework/manifest.json'].map(async path => JSON.parse(await readFile('assets/' + path, 'utf8'))),
 ));
 for (const [role, path] of Object.entries(manifest.images)) {
   const png = await readFile(`assets/${path}`);

@@ -38,3 +38,21 @@ def advance(page, milliseconds):
 
 def finish(page):
     page.evaluate("testFrames.finish()")
+
+
+def tile_position(canvas, width, height, col, row):
+    box = canvas.bounding_box()
+    if canvas.evaluate("(canvas) => canvas.classList.contains('rework-scene')"):
+        y = (row + 0.5) / height
+        west, east = 0.3 - 0.1 * y, 0.7 + 0.1 * y
+        x = west + (east - west) * (col + 0.5) / width
+        y = 0.30 + 0.47 * y
+    else:
+        depth = row + 0.5 + 10 - height
+        x = (500 + (col + 0.5 - width / 2) * 61 * (0.76 + depth * 0.025)) / 1000
+        y = (93 + depth * 49) / 720
+    return box["x"] + box["width"] * x, box["y"] + box["height"] * y
+
+
+def click_tile(page, width, height, col, row, button="left"):
+    page.mouse.click(*tile_position(page.locator("#field"), width, height, col, row), button=button)

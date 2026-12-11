@@ -102,7 +102,7 @@ export function paintPixelGround(ctx, images, random, project, { width: W, heigh
 }
 
 // A separate transparent overlay preserves terrain, selection and hit-test alignment.
-export function makeGrid(width, height, project, { width: W, height: H }) {
+export function makeGrid(width, height, project, { width: W, height: H }, border) {
   const layer = surface(width, height);
   const c = layer.getContext('2d');
   c.beginPath();
@@ -128,42 +128,64 @@ export function makeGrid(width, height, project, { width: W, height: H }) {
     const p = project(0, y + 0.5);
     c.fillText(String(y + 1).padStart(2, '0'), p.x - 13, p.y + 3);
   }
-  c.font = '11px monospace';
-  c.fillText('N O R T H  /  OPPOSING  TERRITORY', width / 2, 59);
-  c.fillText('S O U T H  /  ASSEMBLY  POINT', width / 2, 687);
+  if (border) {
+    const exit = project(W / 2, -0.73);
+    c.fillStyle = '#f1e5c7';
+    c.font = '600 13px system-ui, sans-serif';
+    c.fillText('북쪽 통로', exit.x, exit.y);
+    c.beginPath();
+    c.moveTo(exit.x - 5, exit.y + 13);
+    c.lineTo(exit.x, exit.y + 8);
+    c.lineTo(exit.x + 5, exit.y + 13);
+    c.stroke();
+    c.fillText('남쪽 집결지', width * 0.65, height * border.assembly_y);
+  } else {
+    c.font = '11px monospace';
+    c.fillText('N O R T H  /  OPPOSING  TERRITORY', width / 2, 59);
+    c.fillText('S O U T H  /  ASSEMBLY  POINT', width / 2, 687);
+  }
   return layer;
 }
 
-function sprite(c, art, role, pose, x, y, scale) {
+function sprite(c, art, role, pose, x, y, scale, returning = false) {
   const { width, height, pivot, walk_frames } = art.frame;
-  const northWalk = pose.walking && pose.direction === 'north';
-  const frame = northWalk ? Math.floor(pose.distance * walk_frames + (role === 'escort' ? 1 : 0)) : 0;
-  const index = (frame % walk_frames + walk_frames) % walk_frames;
-  const sheet = art.images[role + (northWalk ? 'Walk' : pose.direction)];
+  // Distance drives the gait. The quicker return takes one full cycle per tile.
+  const gait = returning ? -pose.distance : pose.distance * 2;
+  const tick = pose.walking ? Math.floor(gait * walk_frames + (role === 'escort' ? 1 : 0)) : 0;
+  const frame = (tick % walk_frames + walk_frames) % walk_frames;
+  const sheet = art.images[`${role}_${pose.walking ? 'walk' : 'idle'}_${pose.direction}`];
+  c.beginPath();
+  c.ellipse(x, y + scale, 16 * scale, 4.5 * scale, 0, 0, Math.PI * 2);
+  c.fillStyle = '#17120e77';
+  c.fill();
   c.drawImage(
-    sheet, index * width, 0, width, height,
+    sheet, frame * width, 0, width, height,
     x - pivot[0] * scale, y - pivot[1] * scale, width * scale, height * scale,
   );
 }
 
-export function drawPixelActors(ctx, art, queueSize, movement, project, depthOffset, firstField) {
+export function drawPixelActors(ctx, art, queueSize, movement, project, height, border) {
   ctx.imageSmoothingEnabled = false;
   const absent = prisonerAbsent(movement);
   const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
-  const north = { direction: 'north' };
-  for (let j = 0; j < waiting; j++)
-    sprite(ctx, art, 'prisoner', north, 160 + j * 31, 659, firstField ? 0.72 : 0.37);
-  sprite(ctx, art, 'escort', north, 675, 660, firstField ? 0.82 : 0.44);
-  const actors = Object.entries(actorPoses(movement)).sort((a, b) => a[1].y - b[1].y);
-  for (const [role, pose] of actors) {
-    if (role === 'prisoner' && (absent || !queueSize)) continue;
-    const p = project(pose.x, pose.y);
-    const depth = pose.y + depthOffset;
-    const scale = firstField
-      ? (role === 'escort' ? 0.6 : 0.65) + depth * 0.028
+  const north = { direction: 'north', walking: false };
+  const actors = Object.entries(actorPoses(movement)).flatMap(([role, pose]) => {
+    if (role === 'prisoner' && (absent || !queueSize)) return [];
+    const depth = pose.y + 10 - height;
+    const scale = border
+      ? ((role === 'escort' ? 0.6 : 0.65) + depth * 0.028) * 1.08
       : ((role === 'escort' ? 0.82 : 0.78) + depth * 0.035) * 0.43;
-    sprite(ctx, art, role, pose, p.x, p.y, scale);
+    return [{ role, pose, scale, ...project(pose.x, pose.y), returning: movement.phase === 'escortReturn' }];
+  });
+  for (let j = 0; j < waiting; j++) {
+    const point = border
+      ? project(0.65 + (j % 5) * 0.31, height + 1.56 + Math.floor(j / 5) * 0.83)
+      : { x: 160 + j * 31, y: 659 };
+    actors.push({ role: 'prisoner', pose: north, scale: border ? 0.76 : 0.37, ...point });
   }
+  if (!border) actors.push({ role: 'escort', pose: north, x: 675, y: 660, scale: 0.44 });
+  for (const actor of actors.sort((a, b) => a.y - b.y))
+    sprite(ctx, art, actor.role, actor.pose, actor.x, actor.y, actor.scale, actor.returning);
 }
 
 function strip(ctx, art, name, fraction, point, width, opacity) {
@@ -197,23 +219,4 @@ export function drawPixelEffects(ctx, art, movement, project) {
     const point = project(footfall.x + (role === 'escort' ? 0.45 : 0), footfall.y);
     strip(ctx, art, 'dust', fraction, point, 18, 0.42);
   }
-}
-
-export function makeCloseupBackground(images) {
-  const layer = surface(540, 210);
-  const c = layer.getContext('2d');
-  c.imageSmoothingEnabled = false;
-  cover(c, images.horizon, 0, 0, 540, 84);
-  c.fillStyle = c.createPattern(images.soil, 'repeat');
-  c.fillRect(0, 84, 540, 126);
-  return layer;
-}
-
-export function drawPixelCloseup(ctx, art, background, movement) {
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(background, 0, 0);
-  const { prisoner, escort } = actorPoses(movement);
-  if (!prisonerAbsent(movement))
-    sprite(ctx, art, 'prisoner', prisoner, 298, 155, 1.75);
-  sprite(ctx, art, 'escort', escort, 203, 202, 1.8);
 }
