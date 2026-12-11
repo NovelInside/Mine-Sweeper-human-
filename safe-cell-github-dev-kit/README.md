@@ -3,7 +3,15 @@
 오픈소스 지뢰찾기를 변형한 가상의 반전 캠페인 게임. 현재는 v0.2 프로토타입이며 개발용 기획과 AI 작업 지침을 포함한다.
 
 ## 실행
-`index.html`을 브라우저에서 실행한다. 향후 ES 모듈 전환 후에는 로컬 정적 서버 또는 GitHub Pages에서 실행한다.
+이 디렉터리에서 `python -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`을 연다. GitHub Pages에서도 같은 상대 경로로 모듈을 읽는다. 오프라인으로 플레이하려면 `standalone.html`을 연다.
+
+게임 진입점은 `app.js`다. 보드 규칙은 `src/rules.js`, 캠페인 진행은 `src/campaign.js`, 전장 설정과 지도 좌표는 `src/maps.js`에서 수정한다. 화면과 입력은 `src/renderer.js`와 `src/ui.js`, 이동 시간과 효과음은 `src/animation.js`와 `src/audio.js`에서 관리한다.
+
+## 검증 및 단일 파일판 빌드
+
+- Node.js 18 이상에서 `npm test`로 규칙·캠페인·이동 시간 테스트를 실행한다.
+- 위 정적 서버를 실행한 뒤 Python Playwright와 Chromium이 설치된 환경에서 `python tests/browser_smoke.py http://localhost:8000/index.html`을 실행한다. 단일 파일판은 같은 명령의 파일명을 `standalone.html`로 바꿔 검사한다.
+- 소스 또는 CSS 변경 후 `npm ci`와 `npm run build:standalone`으로 배포용 `standalone.html`을 갱신한다. esbuild는 단일 파일판을 만드는 개발 도구다.
 
 ## 개발
 - [AI 개발 지침](AGENTS.md)
