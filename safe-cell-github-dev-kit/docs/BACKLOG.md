@@ -1,6 +1,6 @@
 # Backlog
 
-Status: v0.2 baseline imported; all tasks below are pending. Do not mark done without implementation and verification.
+Status: DEV-01 implemented and tested against the v0.2 baseline, pending review. Other tasks are pending.
 
 | ID | Task | Acceptance | Dependency |
 |---|---|---|---|
