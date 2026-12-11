@@ -57,7 +57,12 @@ def verify_file_playback(browser, url):
 
         click_entry_tile(page, 1)
         assert page.evaluate("mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6")
-        expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김", timeout=15000)
+        # Observe the 700 ms loss hold without relying on assertion backoff.
+        page.wait_for_function(
+            "document.querySelector('#cameraLabel').textContent.includes('신호 끊김')",
+            polling=50,
+            timeout=15000,
+        )
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         expect(page.locator("#back")).to_be_enabled(timeout=15000)
         click_entry_tile(page, 2)

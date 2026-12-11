@@ -11,7 +11,13 @@ from playwright.sync_api import expect, sync_playwright
 def play(page, url, captures):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("requestfailed", lambda request: errors.append(request.url))
+    def check_failed_request(request):
+        # Switching scenes pauses streamed tracks, which can cancel their in-flight reads.
+        if request.resource_type == "media" and request.failure == "net::ERR_ABORTED":
+            return
+        errors.append((request.url, request.failure))
+
+    page.on("requestfailed", check_failed_request)
     page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
     page.add_init_script("""Math.random = () => 0.999999;
         window.playedTones = [];
