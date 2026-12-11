@@ -1,4 +1,3 @@
-import { W, H } from './maps.js';
 import { actorPositions, prisonerAbsent, isWalking } from './animation.js';
 
 function surface(width, height) {
@@ -10,12 +9,13 @@ function surface(width, height) {
 
 // Paint a flat texture atlas, then project its scanlines onto the same north-up plane
 // as the grid. Only the cosmetic seed and coordinates are available to this pass.
-export function paintPixelGround(ctx, images, random, project) {
+export function paintPixelGround(ctx, images, random, project, { width: W, height: H }) {
   const tileSize = images.soil.width;
-  const margin = W / 2;
+  const margin = Math.ceil(ctx.canvas.width / 90);
   const columns = W + margin * 2;
-  const north = project(0, 0).y;
-  const rowHeight = project(0, 1).y - north;
+  const firstRow = H - 10;
+  const north = project(0, firstRow).y;
+  const rowHeight = project(0, firstRow + 1).y - north;
   const rows = Math.ceil((ctx.canvas.height - north) / rowHeight);
   const atlas = surface(columns * tileSize, rows * tileSize);
   const flat = atlas.getContext('2d');
@@ -37,8 +37,8 @@ export function paintPixelGround(ctx, images, random, project) {
   ctx.drawImage(images.horizon, 0, 0, ctx.canvas.width, north);
   for (let y = north; y < ctx.canvas.height; y++) {
     const row = (y - north) / rowHeight;
-    const left = project(-margin, row).x;
-    const right = project(W + margin, row).x;
+    const left = project(-margin, firstRow + row).x;
+    const right = project(W + margin, firstRow + row).x;
     ctx.drawImage(atlas, 0, Math.floor(row * tileSize), atlas.width, 1, left, y, right - left, 1);
   }
   // A low perimeter outside the playable grid frames the southern assembly area.
@@ -54,7 +54,7 @@ export function paintPixelGround(ctx, images, random, project) {
 }
 
 // A separate transparent overlay preserves terrain, selection and hit-test alignment.
-export function makeGrid(width, height, project) {
+export function makeGrid(width, height, project, { width: W, height: H }) {
   const layer = surface(width, height);
   const c = layer.getContext('2d');
   c.beginPath();
@@ -88,7 +88,7 @@ export function makeGrid(width, height, project) {
 
 function walkFrame(art, movement, escort = false) {
   if (!isWalking(movement)) return null;
-  const beat = Math.floor(movement.gait / art.frame.suggested_frame_ms);
+  const beat = Math.floor(movement.progress * art.frame.walk_frames);
   return (beat + Number(escort)) % art.frame.walk_frames;
 }
 
@@ -108,7 +108,7 @@ function sprite(c, art, role, frame, x, y, scale) {
   );
 }
 
-export function drawPixelActors(ctx, art, queueSize, movement, project) {
+export function drawPixelActors(ctx, art, queueSize, movement, project, depthOffset) {
   ctx.imageSmoothingEnabled = false;
   const absent = prisonerAbsent(movement);
   const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
@@ -121,10 +121,10 @@ export function drawPixelActors(ctx, art, queueSize, movement, project) {
   const e = project(escort.x, escort.y);
   const drawPrisoner = () => {
     if (!absent && queueSize)
-      sprite(ctx, art, 'prisoner', walkFrame(art, movement), p.x, p.y, 0.65 + prisoner.y * 0.028);
+      sprite(ctx, art, 'prisoner', walkFrame(art, movement), p.x, p.y, 0.65 + (prisoner.y + depthOffset) * 0.028);
   };
   const drawEscort = () =>
-    sprite(ctx, art, 'escort', walkFrame(art, movement, true), e.x, e.y, 0.6 + escort.y * 0.028);
+    sprite(ctx, art, 'escort', walkFrame(art, movement, true), e.x, e.y, 0.6 + (escort.y + depthOffset) * 0.028);
   if (e.y < p.y) {
     drawEscort();
     drawPrisoner();

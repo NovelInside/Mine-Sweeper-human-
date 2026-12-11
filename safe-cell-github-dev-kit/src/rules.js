@@ -1,8 +1,6 @@
 // SAFE CELL, adapted from Ania Kubow's Minesweeper (MIT, 2020).
-// Upstream board construction (bomb/valid arrays, shuffle, cell click/flag) retained
-// and transformed into a fictional, persistent-hazard campaign. No real geography.
-import { W, H, N } from './maps.js';
-export function neighbors(i) {
+// Adapted cell selection and flagging for the fictional campaign.
+export function neighbors(i, { width: W, height: H }) {
   let x = i % W,
     y = Math.floor(i / W),
     a = [];
@@ -12,7 +10,9 @@ export function neighbors(i) {
   if (y < H - 1) a.push(i + W);
   return a;
 }
-function readLayout(rows) {
+function readLayout(stage) {
+  const { width: W, height: H, layout: rows } = stage;
+  if (!Number.isInteger(W) || !Number.isInteger(H) || W < 1 || H < 1) throw new Error('Invalid field dimensions');
   if (!Array.isArray(rows) || rows.length !== H) {
     throw new Error(`Field layout must contain ${H} rows.`);
   }
@@ -23,7 +23,7 @@ function readLayout(rows) {
   }
 
   const kinds = Array.from(rows.join(''), (cell) => (cell === '.' ? 'valid' : 'bomb'));
-  if (!hasRoute(kinds)) {
+  if (!hasRoute(kinds, stage)) {
     throw new Error(
       'Field layout needs a connected safe route from the south edge to the north edge.',
     );
@@ -31,28 +31,8 @@ function readLayout(rows) {
   return kinds;
 }
 
-function shuffleBoard(density, random) {
-  // Adapted upstream: bombsArray + emptyArray + shuffledArray.
-  const bombAmount = Math.floor(N * density),
-    bombsArray = Array(bombAmount).fill('bomb'),
-    emptyArray = Array(N - bombAmount).fill('valid');
-  let shuffledArray,
-    attempts = 0;
-  do {
-    shuffledArray = emptyArray.concat(bombsArray);
-    for (let i = N - 1; i > 0; i--) {
-      let j = Math.floor(random() * (i + 1));
-      [shuffledArray[i], shuffledArray[j]] = [shuffledArray[j], shuffledArray[i]];
-    }
-    attempts++;
-  } while (!hasRoute(shuffledArray) && attempts < 1000);
-  if (!hasRoute(shuffledArray)) for (let y = 0; y < H; y++) shuffledArray[y * W + 5] = 'valid';
-  return shuffledArray;
-}
-
-export function createBoard(stage, random = Math.random) {
-  const kinds =
-    stage.layout === undefined ? shuffleBoard(stage.density, random) : readLayout(stage.layout);
+export function createBoard(stage) {
+  const kinds = readLayout(stage);
   return kinds.map((kind, i) => ({
     i,
     kind,
@@ -62,7 +42,8 @@ export function createBoard(stage, random = Math.random) {
     losses: 0,
   }));
 }
-export function hasRoute(a) {
+export function hasRoute(a, stage) {
+  const W = stage.width, N = a.length;
   let q = [],
     seen = new Set();
   for (let i = N - W; i < N; i++)
@@ -73,7 +54,7 @@ export function hasRoute(a) {
   for (let k = 0; k < q.length; k++) {
     let i = q[k];
     if (i < W) return true;
-    for (let j of neighbors(i))
+    for (let j of neighbors(i, stage))
       if (a[j] === 'valid' && !seen.has(j)) {
         q.push(j);
         seen.add(j);
@@ -81,37 +62,12 @@ export function hasRoute(a) {
   }
   return false;
 }
-export function safe(field, i) {
-  return field.tiles[i]?.checked && field.tiles[i].kind === 'valid';
-}
-// Only a contiguous chain of explicitly confirmed fictional game tiles is traversable.
+// A fresh deployment may enter any southern tile. Every subsequent order is one step.
 export function routeTo(field, target) {
-  if (!field || target < 0 || target >= N) return null;
-  const q = [],
-    prev = new Map();
-  for (let i = N - W; i < N; i++)
-    if (safe(field, i) || i === target) {
-      q.push(i);
-      prev.set(i, -1);
-    }
-  for (let k = 0; k < q.length; k++) {
-    const i = q[k];
-    if (i === target) {
-      const path = [];
-      let j = i;
-      while (j !== -1) {
-        path.unshift(j);
-        j = prev.get(j);
-      }
-      return path;
-    }
-    for (const j of neighbors(i))
-      if (!prev.has(j) && (safe(field, j) || j === target)) {
-        prev.set(j, i);
-        q.push(j);
-      }
-  }
-  return null;
+  if (!field?.tiles[target]) return null;
+  if (field.position == null)
+    return target >= field.tiles.length - field.width ? [target] : null;
+  return neighbors(field.position, field).includes(target) ? [target] : null;
 }
 
 export function toggleFlag(field, index) {
@@ -125,18 +81,21 @@ export function planMove(field, index) {
   const tile = field.tiles[index];
   if (!tile) return { status: 'ignore' };
   if (tile.flag) return { status: 'flagged' };
-  if (safe(field, index)) return { status: 'ignore' };
+  if (field.position === index) return { status: 'ignore' };
   const path = routeTo(field, index);
   if (!path) return { status: 'unreachable' };
-  return { status: tile.checked ? 'confirm' : 'move', path };
+  return { status: tile.checked && tile.kind === 'bomb' ? 'confirm' : 'move', path };
 }
 
-export function revealTile(tile) {
+export function revealTile(field, index) {
+  const tile = field.tiles[index];
   tile.checked = true;
   tile.attempts++;
   if (tile.kind === 'bomb') {
+    field.position = null;
     tile.losses++;
     return 'loss';
   }
-  return tile.i < W ? 'win' : 'return';
+  field.position = index;
+  return index < field.width ? 'win' : 'idle';
 }

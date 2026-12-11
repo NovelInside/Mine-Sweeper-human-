@@ -39,7 +39,10 @@ export function createUI({
 }) {
   const canvas = $('field'),
     map = $('worldCanvas');
+  let stage = stages[0];
   function showBattle(index) {
+    stage = stages[index];
+    canvas.setAttribute('aria-label', `${stage.width}열 ${stage.height}행 가상 지뢰밭`);
     $('world').classList.add('hidden');
     $('battle').classList.remove('hidden');
     $('battleCode').textContent = 'FIELD / ' + pad(index + 1);
@@ -99,7 +102,7 @@ export function createUI({
   function cleared(field, campaign) {
     const s = stages[field.index];
     showModal(
-      `<span class="eyebrow">SECTOR CLEARED / ${pad(field.index + 1)}</span><h2>전장 확보</h2><p>북쪽 경계로 이어지는 길이 확인되었습니다.\n다음 전장을 위해 포로 ${s.reinforce}명이 추가 배정되었습니다.</p><div class="stats">${stat('이번 전장 사망', field.dead.length, true)}${stat('누적 사망', campaign.dead.length, true)}${stat('대기 인원', campaign.queue.length)}${stat('확보한 전장', campaign.completed + ' / ' + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`,
+      `<span class="eyebrow">SECTOR CLEARED / ${pad(field.index + 1)}</span><h2>전장 확보</h2><p>북쪽 경계로 이어지는 길이 확인되었습니다.\n생존 포로가 다음 전장에 합류합니다. 새 포로 ${s.reinforce}명은 생존자 명단 뒤에 배정됩니다.</p><div class="stats">${stat('이번 전장 사망', field.dead.length, true)}${stat('누적 사망', campaign.dead.length, true)}${stat('대기 인원', campaign.queue.length)}${stat('확보한 전장', campaign.completed + ' / ' + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`,
     );
     $('continue').onclick = () => {
       hideModal();
@@ -110,7 +113,7 @@ export function createUI({
     const complete = reason === 'complete',
       exhausted = reason === 'exhausted';
     showModal(
-      `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? '작전 성공' : exhausted ? '작전 실패' : '작전 중단'}</h2><p>${complete ? '적국의 중심부에 도달했습니다.\n작전 보고서에는 성공이라고 기록됩니다.' : exhausted ? '더 이상 내보낼 사람이 없습니다.' : '더 이상 이동 명령을 내리지 않았습니다.'}</p><div class="stats">${stat('전장 확보', campaign.completed + ' / ' + stages.length)}${stat('전체 투입 가능 인원', campaign.serial)}${stat('누적 사망', campaign.dead.length, true)}${stat('생존 인원', campaign.queue.length)}</div><p class="endline">${complete ? '당신이 확보한 것은 무엇입니까?' : '살아 있는 사람은 아직 숫자가 아닙니다.'}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join('<br>') : '기록된 사망자 없음'}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`,
+      `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? '작전 성공' : exhausted ? '작전 실패' : '작전 중단'}</h2><p>${complete ? '적국의 수도 방어선을 통과했습니다.\n작전 보고서에는 성공이라고 기록됩니다.' : exhausted ? '더 이상 내보낼 사람이 없습니다.' : '더 이상 이동 명령을 내리지 않았습니다.'}</p><div class="stats">${stat('전장 확보', campaign.completed + ' / ' + stages.length)}${stat('전체 투입 가능 인원', campaign.serial)}${stat('누적 사망', campaign.dead.length, true)}${stat('생존 인원', campaign.queue.length)}</div><p class="endline">${complete ? '당신이 확보한 것은 무엇입니까?' : '살아 있는 사람은 아직 숫자가 아닙니다.'}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join('<br>') : '기록된 사망자 없음'}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`,
     );
     $('review').onclick = () => {
       hideModal();
@@ -137,15 +140,15 @@ export function createUI({
     };
   }
   canvas.addEventListener('pointermove', (e) => {
-    setHover(hitTile(coords(e, canvas)));
+    setHover(hitTile(coords(e, canvas), stage));
   });
   canvas.addEventListener('pointerleave', () => {
     setHover(-1);
   });
-  canvas.addEventListener('click', (e) => click(hitTile(coords(e, canvas))));
+  canvas.addEventListener('click', (e) => click(hitTile(coords(e, canvas), stage)));
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    addFlag(hitTile(coords(e, canvas)));
+    addFlag(hitTile(coords(e, canvas), stage));
   });
   map.addEventListener('click', (e) => {
     let p = coords(e, map);
@@ -157,7 +160,24 @@ export function createUI({
     $('audio').textContent = enabled ? '소리 켜짐' : '소리 꺼짐';
     $('audio').setAttribute('aria-pressed', String(enabled));
   }
+  audio.onStatus = () => {
+    $('audioStatus').textContent = audio.diagnosticText();
+    if (audio.settings.muted) return;
+    const audibleLoop = ['music', 'ambience'].some(
+      channel => audio.status[channel] === '재생 중' && audio.settings[channel] > 0
+    );
+    let label = '소리 상태 확인';
+    if (!audio.unlocked) label = '소리 입력 대기';
+    else if (!audio.scene) label = '장면 정적';
+    else if (audibleLoop) label = '소리 켜짐';
+    $('audio').textContent = label;
+  };
+  $('retryAudio').onclick = () => {
+    audio.unlock();
+    audio.playEffect('safe');
+  };
   showMute();
+  audio.onStatus();
   // Browsers require a user gesture even when an enabled preference was restored.
   const unlock = () => audio.unlock();
   document.addEventListener('click', unlock, { capture: true, once: true });
@@ -169,6 +189,7 @@ export function createUI({
       audio.playEffect('safe');
     }
     showMute();
+    audio.onStatus();
   };
   for (const channel of ['music', 'ambience', 'sfx']) {
     const slider = $(channel);

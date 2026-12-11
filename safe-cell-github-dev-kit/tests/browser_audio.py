@@ -9,7 +9,7 @@ from game_frames import advance, finish, install
 
 def click_entry_tile(page, column):
     box = page.locator("#field").bounding_box()
-    x = 500 + (column + 0.5 - 6) * 61 * (0.76 + 9.5 * 0.025)
+    x = 500 + (column + 0.5 - 2.5) * 61 * (0.76 + 9.5 * 0.025)
     page.mouse.click(box["x"] + x * box["width"] / 1000,
                      box["y"] + (93 + 9.5 * 49) * box["height"] / 720)
 
@@ -55,12 +55,12 @@ def verify_file_playback(browser, url):
         page.wait_for_function("mediaPlays.length === 3 && !mediaPlays[2].paused", polling=50)
         assert page.evaluate("mediaPlays.map(m => m.paused)") == [True, False, False]
 
-        click_entry_tile(page, 4)
+        click_entry_tile(page, 1)
         assert page.evaluate("mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6")
         expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김", timeout=15000)
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         expect(page.locator("#back")).to_be_enabled(timeout=15000)
-        click_entry_tile(page, 5)
+        click_entry_tile(page, 2)
         page.wait_for_function("synthStarts === 2", polling=50)
     finally:
         page.context.close()
@@ -128,12 +128,13 @@ def verify_shipped_audio(browser, url):
         page.click("summary")
         page.click("#audio")
         verify_loops(0, ("world_music.ogg", "world_wind.ogg"), (48, 24), [0.2, 0.4])
+        expect(page.locator("#audioStatus")).to_contain_text("음악 20% · 재생 중")
         verify_source(2, "safe.ogg", 0.24, loop=False)
         page.click(".stage:enabled")
         verify_loops(3, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
         assert page.evaluate("mediaPlays.slice(0, 2).every(m => m.paused)")
 
-        click_entry_tile(page, 5)
+        click_entry_tile(page, 2)
         for index, name, duration in [(5, "step.ogg", 0.38), (6, "safe.ogg", 0.24)]:
             page.wait_for_function("i => mediaPlays[i]?.ended", arg=index, polling=50)
             verify_source(index, name, duration, loop=False)
@@ -141,7 +142,7 @@ def verify_shipped_audio(browser, url):
             if index == 5:
                 finish(page)
 
-        click_entry_tile(page, 4)
+        click_entry_tile(page, 1)
         advance(page, 3200)
         expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김")
         expect(page.locator("#back")).to_be_disabled()
@@ -154,5 +155,32 @@ def verify_shipped_audio(browser, url):
             mediaPlays.slice(-2).every(m => m.loop && !m.paused && m.currentTime > 0)""", polling=50)
         page.click("#audio")
         assert page.evaluate("mediaPlays.every(m => m.paused) && mediaErrors.length === 0")
+    finally:
+        page.context.close()
+
+
+def verify_denied_playback(browser, url):
+    page = browser.new_page()
+    try:
+        page.add_init_script("""{
+          const play = HTMLMediaElement.prototype.play;
+          window.rejectLoops = true;
+          HTMLMediaElement.prototype.play = function() {
+            if (this.loop && window.rejectLoops)
+              return Promise.reject(new DOMException('Test user gesture policy', 'NotAllowedError'));
+            return play.call(this);
+          };
+        }""")
+        page.goto(url)
+        if url.endswith("/standalone.html"):
+            page.context.set_offline(True)
+        page.click("#audio")
+        page.click("summary")
+        expect(page.locator("#audioStatus")).to_contain_text("재생 거부")
+        expect(page.locator("#audio")).to_have_text("소리 상태 확인")
+        page.evaluate("window.rejectLoops = false")
+        page.click("#retryAudio")
+        expect(page.locator("#audioStatus")).to_contain_text("환경음 50% · 재생 중")
+        expect(page.locator("#audio")).to_have_text("소리 켜짐")
     finally:
         page.context.close()

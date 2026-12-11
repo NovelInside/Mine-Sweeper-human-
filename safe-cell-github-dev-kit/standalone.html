@@ -11,9 +11,9 @@ canvas.pixel-art{image-rendering:pixelated}
 <div class="channel"><label for="music">배경음악</label><output for="music"></output><input type="range" id="music" min="0" max="100"></div>
 <div class="channel"><label for="ambience">환경음</label><output for="ambience"></output><input type="range" id="ambience" min="0" max="100"></div>
 <div class="channel"><label for="sfx">효과음</label><output for="sfx"></output><input type="range" id="sfx" min="0" max="100"></div>
-</fieldset></details><button id="restart" class="quiet">새 캠페인</button></div></header>
-<main id="world" class="view"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1>전선 지도</h1><p>남부 집결지에서 적국의 중심부까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1000" height="650" aria-label="가상의 전선 지도"></canvas><div class="maplegend"><span class="dot green"></span> 점령 완료 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
-<main id="battle" class="view hidden"><section class="field-panel"><div class="sectionhead"><div><span class="eyebrow" id="battleCode">FIELD / 01</span><h1 id="battleTitle">남부 전선</h1><p id="battleDesc"></p></div><div class="field-actions"><button id="speed" class="quiet">속도 1×</button><button id="back" class="quiet">전선 지도</button></div></div><div class="fieldwrap"><canvas id="field" width="1000" height="720" aria-label="12열 10행 가상 지뢰밭"></canvas><div id="fieldBanner" class="fieldbanner"></div></div><div class="fieldfoot"><span><i class="dot green"></i> 확인된 안전 칸</span><span><i class="dot amber"></i> 이동 가능</span><span><i class="dot red"></i> 지뢰밭 (영구 위험)</span><span><i class="dot gray"></i> 미확인</span><span class="right">클릭: 이동 명령 · 우클릭: 표시</span></div></section><aside class="side"><span class="eyebrow">FIELD COMMAND / ACTIVE</span><h2>작전 지휘부</h2><div class="stats" id="battleStats"></div><div class="rule"></div><div class="eyebrow">NEXT IN LINE</div><div id="prisoner" class="person"></div><div class="closeup"><canvas id="closeup" width="540" height="210" aria-label="포로와 군인의 이동 장면"></canvas><span id="cameraLabel">현장 기록 / 대기</span></div><div id="message" class="message" role="status"></div><div class="rule"></div><div class="loghead"><span class="eyebrow">FIELD RECORD</span><span id="logCount" class="muted small"></span></div><div id="log" class="log" aria-live="polite"></div><div class="rule"></div><div class="muted small">목표: 남쪽에서 북쪽까지 이어지는 안전한 길을 발견하십시오. 지뢰 총량은 알려져 있지 않으며 위험 구역은 사라지지 않습니다.</div><button id="quitBattle" class="danger quiet wide">작전 중단</button></aside></main>
+<p id="audioStatus" class="small" role="status"></p><button id="retryAudio" type="button" class="quiet">재생 다시 확인</button></fieldset></details><button id="restart" class="quiet">새 캠페인</button></div></header>
+<main id="world" class="view"><section class="map-panel"><div class="sectionhead"><div><span class="eyebrow">STRATEGIC OVERVIEW / 01</span><h1>전선 지도</h1><p>인접한 두 가상 국가의 작전 지역. 남쪽 육상 국경에서 적국 수도 방어선까지.</p></div><span class="chip">기밀 / 가상 세계</span></div><div class="mapwrap"><canvas id="worldCanvas" width="1000" height="650" aria-label="두 가상 국가의 육상 국경과 적국 수도 방어선을 표시한 작전 지역 지도"></canvas><div class="maplegend"><span class="dot green"></span> 전장 확보 <span class="dot amber"></span> 진입 가능 <span class="dot gray"></span> 미개방</div></div></section><aside class="side"><div class="eyebrow">CAMPAIGN STATUS</div><h2>작전 진행 현황</h2><div class="stats" id="worldStats"></div><div class="rule"></div><div id="stageList"></div><div class="rule"></div><p class="muted small">이 작품은 전쟁에서 인간이 소모품으로 취급되는 상황을 비판하는 가상의 반전 게임입니다. 실제 국가 및 사건과 무관합니다.</p><button id="quitWorld" class="danger quiet wide">작전 중단</button></aside></main>
+<main id="battle" class="view hidden"><section class="field-panel"><div class="sectionhead"><div><span class="eyebrow" id="battleCode">FIELD / 01</span><h1 id="battleTitle">남부 전선</h1><p id="battleDesc"></p></div><div class="field-actions"><button id="speed" class="quiet">속도 1×</button><button id="back" class="quiet">전선 지도</button></div></div><div class="fieldwrap"><canvas id="field" width="1000" height="720" aria-label="가상 지뢰밭"></canvas><div id="fieldBanner" class="fieldbanner"></div></div><div class="fieldfoot"><span><i class="dot green"></i> 확인된 안전 칸</span><span><i class="dot amber"></i> 이동 가능</span><span><i class="dot red"></i> 지뢰밭 (영구 위험)</span><span><i class="dot gray"></i> 미확인</span><span class="right">클릭: 이동 명령 · 우클릭: 표시</span></div></section><aside class="side"><span class="eyebrow">FIELD COMMAND / ACTIVE</span><h2>작전 지휘부</h2><div class="stats" id="battleStats"></div><div class="rule"></div><div class="eyebrow">NEXT IN LINE</div><div id="prisoner" class="person"></div><div class="closeup"><canvas id="closeup" width="540" height="210" aria-label="포로와 군인의 이동 장면"></canvas><span id="cameraLabel">현장 기록 / 대기</span></div><div id="message" class="message" role="status"></div><div class="rule"></div><div class="loghead"><span class="eyebrow">FIELD RECORD</span><span id="logCount" class="muted small"></span></div><div id="log" class="log" aria-live="polite"></div><div class="rule"></div><div class="muted small">목표: 남쪽에서 북쪽까지 이어지는 안전한 길을 발견하십시오. 지뢰 총량은 알려져 있지 않으며 위험 구역은 사라지지 않습니다.</div><button id="quitBattle" class="danger quiet wide">작전 중단</button></aside></main>
 <footer><span>FICTIONAL WAR ARCHIVE / SAFE CELL</span><span>사람은 수단이 아니다.</span></footer></div>
 <div id="modal" class="overlay hidden" role="dialog" aria-modal="true"><section class="modalbox" id="modalContent"></section></div><script>
 /*! SAFE CELL — adapted from https://github.com/kubowania/minesweeper
@@ -38,112 +38,72 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
   // src/maps/southern-border.js
   var southernBorder = {
-    name: "남부 접경지",
-    region: "01 / 버려진 농경지",
-    desc: "끊어진 국경선 너머의 첫 전장.",
+    name: "남부 국경",
+    region: "01 / 육상 국경",
+    desc: "남쪽 육상 국경에서 출발합니다. 안전한 칸에 도착하면 같은 포로가 다음 명령을 기다립니다.",
     theme: "grass",
     art: "southernBorder",
     reinforce: 12,
     x: 466,
     y: 523,
+    width: 5,
+    height: 5,
     layout: [
-      "######.#####",
-      "##...#.....#",
-      "##.###.###.#",
-      "##.....#...#",
-      "#.##.#######",
-      "#.##....#..#",
-      "#..####.##.#",
-      "##.........#",
-      "#..##.######",
-      "##..#....###"
+      "###.#",
+      "#...#",
+      "##.##",
+      "##.##",
+      "##.##"
     ]
   };
 
   // src/maps.js
-  var W = 12;
-  var H = 10;
-  var N = W * H;
   var stages = [
     southernBorder,
     {
-      name: "회색 평원",
-      region: "02 / 황폐한 평원",
-      desc: "무너진 마을과 황폐해진 경작지.",
-      theme: "dust",
-      density: 0.3,
+      name: "내륙 산악지대",
+      region: "02 / 적국 내륙",
+      desc: "국경을 넘어 적국 내륙의 산악 통로로 들어갑니다.",
+      theme: "rock",
+      width: 7,
+      height: 6,
+      layout: [
+        ".######",
+        ".#...#.",
+        ".#.#...",
+        "..#..#.",
+        "#...#..",
+        "###.###"
+      ],
       reinforce: 16,
       x: 568,
       y: 417
     },
     {
-      name: "검은 삼림",
-      region: "03 / 잿빛 숲",
-      desc: "숲이 있던 자리에 남은 길.",
+      name: "수도 방어선",
+      region: "03 / 수도 외곽",
+      desc: "적국 수도 외곽의 마지막 방어선입니다.",
       theme: "forest",
-      density: 0.33,
-      reinforce: 20,
+      width: 8,
+      height: 8,
+      layout: [
+        "#######.",
+        "#.#.....",
+        "....###.",
+        ".###..#.",
+        "#....#..",
+        ".##.#..#",
+        "......##",
+        "####.###"
+      ],
+      reinforce: 0,
       x: 427,
       y: 321
-    },
-    {
-      name: "붉은 고개",
-      region: "04 / 산악 전선",
-      desc: "바위와 잿더미로 뒤덮인 통로.",
-      theme: "rock",
-      density: 0.36,
-      reinforce: 24,
-      x: 604,
-      y: 224
-    },
-    {
-      name: "중심부",
-      region: "05 / 수도 외곽",
-      desc: "작전의 마지막 목적지. 그 이후에는 무엇이 남는가.",
-      theme: "city",
-      density: 0.39,
-      reinforce: 0,
-      x: 478,
-      y: 116
     }
-  ];
-  var coast = [
-    [307, 25],
-    [380, 42],
-    [425, 24],
-    [487, 53],
-    [560, 25],
-    [634, 48],
-    [680, 91],
-    [744, 103],
-    [769, 158],
-    [737, 211],
-    [772, 264],
-    [727, 317],
-    [753, 365],
-    [701, 418],
-    [690, 475],
-    [633, 508],
-    [611, 561],
-    [539, 596],
-    [489, 567],
-    [432, 610],
-    [372, 580],
-    [342, 523],
-    [287, 495],
-    [302, 439],
-    [259, 398],
-    [281, 341],
-    [226, 304],
-    [253, 250],
-    [220, 204],
-    [264, 161],
-    [252, 104],
-    [289, 77]
   ];
 
   // src/rules.js
-  function neighbors(i) {
+  function neighbors(i, { width: W, height: H }) {
     let x = i % W, y = Math.floor(i / W), a = [];
     if (x > 0) a.push(i - 1);
     if (x < W - 1) a.push(i + 1);
@@ -151,7 +111,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     if (y < H - 1) a.push(i + W);
     return a;
   }
-  function readLayout(rows) {
+  function readLayout(stage) {
+    const { width: W, height: H, layout: rows } = stage;
+    if (!Number.isInteger(W) || !Number.isInteger(H) || W < 1 || H < 1) throw new Error("Invalid field dimensions");
     if (!Array.isArray(rows) || rows.length !== H) {
       throw new Error(`Field layout must contain ${H} rows.`);
     }
@@ -161,29 +123,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       }
     }
     const kinds = Array.from(rows.join(""), (cell) => cell === "." ? "valid" : "bomb");
-    if (!hasRoute(kinds)) {
+    if (!hasRoute(kinds, stage)) {
       throw new Error(
         "Field layout needs a connected safe route from the south edge to the north edge."
       );
     }
     return kinds;
   }
-  function shuffleBoard(density, random) {
-    const bombAmount = Math.floor(N * density), bombsArray = Array(bombAmount).fill("bomb"), emptyArray = Array(N - bombAmount).fill("valid");
-    let shuffledArray, attempts = 0;
-    do {
-      shuffledArray = emptyArray.concat(bombsArray);
-      for (let i = N - 1; i > 0; i--) {
-        let j = Math.floor(random() * (i + 1));
-        [shuffledArray[i], shuffledArray[j]] = [shuffledArray[j], shuffledArray[i]];
-      }
-      attempts++;
-    } while (!hasRoute(shuffledArray) && attempts < 1e3);
-    if (!hasRoute(shuffledArray)) for (let y = 0; y < H; y++) shuffledArray[y * W + 5] = "valid";
-    return shuffledArray;
-  }
-  function createBoard(stage, random = Math.random) {
-    const kinds = stage.layout === void 0 ? shuffleBoard(stage.density, random) : readLayout(stage.layout);
+  function createBoard(stage) {
+    const kinds = readLayout(stage);
     return kinds.map((kind, i) => ({
       i,
       kind,
@@ -193,7 +141,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       losses: 0
     }));
   }
-  function hasRoute(a) {
+  function hasRoute(a, stage) {
+    const W = stage.width, N = a.length;
     let q = [], seen = /* @__PURE__ */ new Set();
     for (let i = N - W; i < N; i++)
       if (a[i] === "valid") {
@@ -203,7 +152,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     for (let k = 0; k < q.length; k++) {
       let i = q[k];
       if (i < W) return true;
-      for (let j of neighbors(i))
+      for (let j of neighbors(i, stage))
         if (a[j] === "valid" && !seen.has(j)) {
           q.push(j);
           seen.add(j);
@@ -211,35 +160,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     return false;
   }
-  function safe(field, i) {
-    return field.tiles[i]?.checked && field.tiles[i].kind === "valid";
-  }
   function routeTo(field, target) {
-    if (!field || target < 0 || target >= N) return null;
-    const q = [], prev = /* @__PURE__ */ new Map();
-    for (let i = N - W; i < N; i++)
-      if (safe(field, i) || i === target) {
-        q.push(i);
-        prev.set(i, -1);
-      }
-    for (let k = 0; k < q.length; k++) {
-      const i = q[k];
-      if (i === target) {
-        const path = [];
-        let j = i;
-        while (j !== -1) {
-          path.unshift(j);
-          j = prev.get(j);
-        }
-        return path;
-      }
-      for (const j of neighbors(i))
-        if (!prev.has(j) && (safe(field, j) || j === target)) {
-          prev.set(j, i);
-          q.push(j);
-        }
-    }
-    return null;
+    if (!field?.tiles[target]) return null;
+    if (field.position == null)
+      return target >= field.tiles.length - field.width ? [target] : null;
+    return neighbors(field.position, field).includes(target) ? [target] : null;
   }
   function toggleFlag(field, index) {
     const tile = field.tiles[index];
@@ -251,19 +176,22 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const tile = field.tiles[index];
     if (!tile) return { status: "ignore" };
     if (tile.flag) return { status: "flagged" };
-    if (safe(field, index)) return { status: "ignore" };
+    if (field.position === index) return { status: "ignore" };
     const path = routeTo(field, index);
     if (!path) return { status: "unreachable" };
-    return { status: tile.checked ? "confirm" : "move", path };
+    return { status: tile.checked && tile.kind === "bomb" ? "confirm" : "move", path };
   }
-  function revealTile(tile) {
+  function revealTile(field, index) {
+    const tile = field.tiles[index];
     tile.checked = true;
     tile.attempts++;
     if (tile.kind === "bomb") {
+      field.position = null;
       tile.losses++;
       return "loss";
     }
-    return tile.i < W ? "win" : "return";
+    field.position = index;
+    return index < field.width ? "win" : "idle";
   }
 
   // src/campaign.js
@@ -321,7 +249,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     if (campaign.ended || index !== campaign.completed || !stages[index]) return null;
     return campaign.fields[index] ??= {
       index,
-      tiles: createBoard(stages[index], random),
+      width: stages[index].width,
+      height: stages[index].height,
+      position: null,
+      trail: [],
+      tiles: createBoard(stages[index]),
       log: [],
       dead: [],
       commands: 0,
@@ -345,38 +277,40 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   }
 
   // src/animation.js
-  var muster = { x: 5.5, y: H + 1.5 };
-  var tileMs = 1e3;
-  function startMovement(path, now, speed) {
-    if (!path.length) throw new RangeError("A movement needs at least one field tile.");
-    const points = [muster];
-    const entryX = path[0] % W + 0.5;
-    const across = entryX - muster.x;
-    for (let i = 1; i <= Math.abs(across); i++) {
-      points.push({ x: muster.x + i * Math.sign(across), y: muster.y });
+  var tileMs = 2500;
+  function muster(field) {
+    return { x: Math.floor((field.width - 1) / 2) + 0.5, y: field.height + 1.5 };
+  }
+  function restingPose(field) {
+    const points = field.trail?.length ? field.trail : [muster(field)];
+    return { points, progress: points.length - 1, phase: "idle" };
+  }
+  function startMovement(field, target, now, speed) {
+    const points = [...restingPose(field).points];
+    const start = points.length - 1;
+    const x = target % field.width + 0.5;
+    if (field.position == null) {
+      const origin = points[0];
+      for (let i = 1; i <= Math.abs(x - origin.x); i++)
+        points.push({ x: origin.x + i * Math.sign(x - origin.x), y: origin.y });
+      points.push({ x, y: field.height + 0.5 });
     }
-    points.push({ x: entryX, y: H + 0.5 });
-    for (const i of path) points.push({ x: i % W + 0.5, y: Math.floor(i / W) + 0.5 });
-    return {
-      points,
-      phase: "out",
-      lastFrame: now,
-      elapsed: 0,
-      gait: 0,
-      progress: 0,
-      speed,
-      target: path.at(-1)
-    };
+    points.push({ x, y: Math.floor(target / field.width) + 0.5 });
+    return { points, target, start, phase: "out", lastFrame: now, elapsed: 0, progress: start, speed };
+  }
+  function restingTrail(points) {
+    const previous = points.at(-2);
+    const firstVisit = points.findIndex((p) => p.x === previous.x && p.y === previous.y);
+    return [...points.slice(0, firstVisit + 1), points.at(-1)];
   }
   function positionAt(movement, progress) {
-    if (!movement || progress <= 0) return { x: muster.x, y: muster.y - progress };
+    if (progress <= 0) return { x: movement.points[0].x, y: movement.points[0].y - progress };
     const offset = Math.min(movement.points.length - 1, progress);
     const index = Math.floor(offset);
     const fraction = offset - index;
-    const weight = fraction * fraction * (3 - 2 * fraction);
     const from = movement.points[index];
     const to = movement.points[index + 1] ?? from;
-    return { x: from.x + (to.x - from.x) * weight, y: from.y + (to.y - from.y) * weight };
+    return { x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction };
   }
   function actorPositions(movement) {
     const progress = movement?.progress ?? 0;
@@ -389,20 +323,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     return movement?.phase === "loss" || movement?.phase === "escortReturn";
   }
   function isWalking(movement) {
-    return movement?.phase === "out" || movement?.phase === "return" || movement?.phase === "escortReturn";
+    return movement?.phase === "out" || movement?.phase === "escortReturn";
   }
   function advanceMovement(movement, now) {
     const dt = Math.min(80, Math.max(0, now - movement.lastFrame)) * movement.speed;
     movement.lastFrame = now;
     movement.elapsed += dt;
-    if (isWalking(movement)) movement.gait += dt;
     const end = movement.points.length - 1;
     switch (movement.phase) {
       case "out":
-        movement.progress = Math.min(end, movement.elapsed / tileMs);
+        movement.progress = Math.min(end, movement.start + movement.elapsed / tileMs);
         if (movement.progress === end) return "arrived";
         break;
-      case "return":
       case "escortReturn":
         movement.progress = Math.max(0, end - movement.elapsed / tileMs);
         if (movement.progress === 0) return "finished";
@@ -426,12 +358,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     canvas.height = height;
     return canvas;
   }
-  function paintPixelGround(ctx, images, random, project) {
+  function paintPixelGround(ctx, images, random, project, { width: W, height: H }) {
     const tileSize = images.soil.width;
-    const margin = W / 2;
+    const margin = Math.ceil(ctx.canvas.width / 90);
     const columns = W + margin * 2;
-    const north = project(0, 0).y;
-    const rowHeight = project(0, 1).y - north;
+    const firstRow = H - 10;
+    const north = project(0, firstRow).y;
+    const rowHeight = project(0, firstRow + 1).y - north;
     const rows = Math.ceil((ctx.canvas.height - north) / rowHeight);
     const atlas = surface(columns * tileSize, rows * tileSize);
     const flat = atlas.getContext("2d");
@@ -453,8 +386,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     ctx.drawImage(images.horizon, 0, 0, ctx.canvas.width, north);
     for (let y = north; y < ctx.canvas.height; y++) {
       const row = (y - north) / rowHeight;
-      const left = project(-margin, row).x;
-      const right = project(W + margin, row).x;
+      const left = project(-margin, firstRow + row).x;
+      const right = project(W + margin, firstRow + row).x;
       ctx.drawImage(atlas, 0, Math.floor(row * tileSize), atlas.width, 1, left, y, right - left, 1);
     }
     for (const start of [58, 734]) {
@@ -467,7 +400,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     ctx.fillStyle = shade;
     ctx.fillRect(0, north, ctx.canvas.width, ctx.canvas.height - north);
   }
-  function makeGrid(width, height, project) {
+  function makeGrid(width, height, project, { width: W, height: H }) {
     const layer = surface(width, height);
     const c = layer.getContext("2d");
     c.beginPath();
@@ -500,7 +433,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
   }
   function walkFrame(art, movement, escort = false) {
     if (!isWalking(movement)) return null;
-    const beat = Math.floor(movement.gait / art.frame.suggested_frame_ms);
+    const beat = Math.floor(movement.progress * art.frame.walk_frames);
     return (beat + Number(escort)) % art.frame.walk_frames;
   }
   function sprite(c, art, role, frame, x, y, scale) {
@@ -518,7 +451,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       Math.round(height * scale)
     );
   }
-  function drawPixelActors(ctx, art, queueSize, movement, project) {
+  function drawPixelActors(ctx, art, queueSize, movement, project, depthOffset) {
     ctx.imageSmoothingEnabled = false;
     const absent = prisonerAbsent(movement);
     const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
@@ -531,9 +464,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     const e = project(escort.x, escort.y);
     const drawPrisoner = () => {
       if (!absent && queueSize)
-        sprite(ctx, art, "prisoner", walkFrame(art, movement), p.x, p.y, 0.65 + prisoner.y * 0.028);
+        sprite(ctx, art, "prisoner", walkFrame(art, movement), p.x, p.y, 0.65 + (prisoner.y + depthOffset) * 0.028);
     };
-    const drawEscort = () => sprite(ctx, art, "escort", walkFrame(art, movement, true), e.x, e.y, 0.6 + escort.y * 0.028);
+    const drawEscort = () => sprite(ctx, art, "escort", walkFrame(art, movement, true), e.x, e.y, 0.6 + (escort.y + depthOffset) * 0.028);
     if (e.y < p.y) {
       drawEscort();
       drawPrisoner();
@@ -568,10 +501,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  function proj(x, y) {
-    const yy = 93 + y * 49, scale = 0.76 + y * 0.025;
-    return { x: 500 + (x - W / 2) * 61 * scale, y: yy };
-  }
   function poly(c, points, fill, stroke, width = 1) {
     c.beginPath();
     points.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
@@ -600,19 +529,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     c.fillStyle = color;
     c.fill();
   }
-  function tilePoly(i, inset = 0) {
-    let x = i % W, y = Math.floor(i / W);
-    return [
-      proj(x + inset, y + inset),
-      proj(x + 1 - inset, y + inset),
-      proj(x + 1 - inset, y + 1 - inset),
-      proj(x + inset, y + 1 - inset)
-    ];
-  }
-  function hitTile(p) {
+  function hitTile(p, { width: W, height: H }) {
     let y = (p.y - 93) / 49;
+    const depth = y;
+    y -= 10 - H;
     if (y < 0 || y >= H) return -1;
-    let x = (p.x - 500) / (61 * (0.76 + y * 0.025)) + W / 2;
+    let x = (p.x - 500) / (61 * (0.76 + depth * 0.025)) + W / 2;
     if (x < 0 || x >= W) return -1;
     return Math.floor(y) * W + Math.floor(x);
   }
@@ -622,15 +544,32 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     terrain.width = 1e3;
     terrain.height = 720;
     const tc = terrain.getContext("2d");
+    let W, H;
+    function proj(x, y) {
+      y += 10 - H;
+      const yy = 93 + y * 49, scale = 0.76 + y * 0.025;
+      return { x: 500 + (x - W / 2) * 61 * scale, y: yy };
+    }
+    function tilePoly(i, inset = 0) {
+      let x = i % W, y = Math.floor(i / W);
+      return [
+        proj(x + inset, y + inset),
+        proj(x + 1 - inset, y + inset),
+        proj(x + 1 - inset, y + 1 - inset),
+        proj(x + inset, y + 1 - inset)
+      ];
+    }
     let activeArt, grid, closeupBackground;
     function buildTerrain(field, art) {
+      W = field.width;
+      H = field.height;
       activeArt = art && art.id === stages[field.index].art ? art : null;
       canvas.classList.toggle("pixel-art", Boolean(activeArt));
       close.classList.toggle("pixel-art", Boolean(activeArt));
       ctx.imageSmoothingEnabled = cc.imageSmoothingEnabled = !activeArt;
       if (activeArt) {
-        paintPixelGround(tc, art.images, rng(field.seed), proj);
-        grid ??= makeGrid(terrain.width, terrain.height, proj);
+        paintPixelGround(tc, art.images, rng(field.seed), proj, field);
+        grid = makeGrid(terrain.width, terrain.height, proj, field);
         closeupBackground ??= makeCloseupBackground(art.images);
         return;
       }
@@ -662,7 +601,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         c.fillStyle = r() < 0.5 ? "#b0a9840b" : "#00000013";
         c.fillRect(x, y, 1 + r() * 3, 1 + r() * 2);
       }
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < field.tiles.length; i++) {
         let points = tilePoly(i), v = r(), color = palette[v < 0.19 ? 0 : v < 0.82 ? 1 : 2];
         poly(c, points, color, "#202a21", 1);
         const p = proj(i % W + 0.5, Math.floor(i / W) + 0.5);
@@ -682,7 +621,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           );
       }
       for (let k = 0; k < 115; k++) {
-        let y = 115 + r() * 525, gy = (y - 93) / 49, edge = proj(0, gy).x;
+        let y = 115 + r() * 525, gy = (y - 93) / 49 - (10 - H), edge = proj(0, gy).x;
         let left = r() < 0.5, x = left ? r() * Math.max(5, edge - 20) : 1e3 - r() * Math.max(5, edge - 20);
         if (x < 10 || x > 990) continue;
         let sc = 0.55 + y / 1e3;
@@ -808,7 +747,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       ctx.drawImage(terrain, 0, 0);
       if (activeArt) ctx.drawImage(grid, 0, 0);
       const t = field.tiles;
-      for (let i = 0; i < N; i++) {
+      for (let i = 0; i < field.tiles.length; i++) {
         let a = t[i], p = proj(i % W + 0.5, Math.floor(i / W) + 0.5);
         if (a.checked) {
           if (a.kind === "valid") {
@@ -830,7 +769,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
               ctx.fillText("×" + a.losses, p.x + 9, p.y + 12);
             }
           }
-        } else if (!busy && !a.flag && (Math.floor(i / W) === H - 1 || neighbors(i).some((j) => safe(field, j)))) {
+        } else if (!busy && !a.flag && routeTo(field, i)) {
           poly(ctx, tilePoly(i, 0.035), "#d2c27a19", "#c8bb726b", 1);
           ellipse(ctx, p.x, p.y, 1.5, 1.5, "#c7b97b");
         }
@@ -853,7 +792,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           poly(ctx, tilePoly(hover, 0.04), "#ded4a02b", "#e3d4a0", 2);
           ctx.setLineDash([3, 6]);
           const ps = [
-            proj(path[0] % W + 0.5, 10.85),
+            field.position == null ? proj(hover % W + 0.5, H + 0.85) : proj(field.position % W + 0.5, Math.floor(field.position / W) + 0.5),
             ...path.map((i) => proj(i % W + 0.5, Math.floor(i / W) + 0.5))
           ];
           for (let j = 1; j < ps.length; j++)
@@ -861,8 +800,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           ctx.setLineDash([]);
         }
       }
-      if (activeArt) drawPixelActors(ctx, activeArt, campaign.queue.length, animation, proj);
-      else drawLegacyActors(campaign, animation);
+      const pose = animation ?? restingPose(field);
+      if (activeArt) drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, 10 - H);
+      else drawLegacyActors(campaign, pose);
       let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
       vig.addColorStop(0, "#0000");
       vig.addColorStop(1, "#0b100b65");
@@ -876,15 +816,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       drawFigure(ctx, { x: 675, y: 660 }, true, 0, 1.03);
       const { prisoner, escort } = actorPositions(movement);
       const walking = isWalking(movement);
-      const phase = walking ? movement.gait / 140 : 0;
+      const phase = walking ? movement.progress * Math.PI * 2 : 0;
       if (!absent && campaign.queue.length)
-        drawFigure(ctx, proj(prisoner.x, prisoner.y), false, phase, 0.78 + prisoner.y * 0.035);
+        drawFigure(ctx, proj(prisoner.x, prisoner.y), false, phase, 0.78 + (prisoner.y + 10 - H) * 0.035);
       drawFigure(
         ctx,
         proj(escort.x, escort.y),
         true,
         walking ? phase + 0.7 : 0,
-        0.82 + escort.y * 0.035
+        0.82 + (escort.y + 10 - H) * 0.035
       );
     }
     function drawSideFigure(c, x, y, guard, t, walking, returning = false) {
@@ -976,7 +916,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       c.restore();
     }
     function drawCloseup(_now, animation) {
-      let c = cc, a = animation, walking = isWalking(a), loss = prisonerAbsent(a), ret = a?.phase === "return" || a?.phase === "escortReturn", phase = walking ? a.gait / 140 : 0;
+      let c = cc, a = animation, walking = isWalking(a), loss = prisonerAbsent(a), ret = a?.phase === "return" || a?.phase === "escortReturn", phase = walking ? a.progress * Math.PI * 2 : 0;
       if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation);
       else drawLegacyCloseup(c, walking, ret, loss, phase);
       if (loss) {
@@ -1027,36 +967,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }
     function drawWorld(campaign) {
       const c = mc, r = rng(9024);
-      let g = c.createLinearGradient(0, 0, 1e3, 650);
-      g.addColorStop(0, "#263d39");
-      g.addColorStop(1, "#132923");
-      c.fillStyle = g;
+      c.fillStyle = "#525d45";
       c.fillRect(0, 0, 1e3, 650);
       for (let x = 0; x < 1e3; x += 50) line(c, x, 0, x, 650, "#6f8e7c12");
       for (let y = 0; y < 650; y += 50) line(c, 0, y, 1e3, y, "#6f8e7c12");
-      let p = coast.map(([x, y]) => ({ x, y }));
-      poly(c, p, "#525d45", "#95a083", 2);
-      c.save();
-      c.beginPath();
-      p.forEach((a, i) => i ? c.lineTo(a.x, a.y) : c.moveTo(a.x, a.y));
-      c.closePath();
-      c.clip();
       for (let z = 0; z < 5; z++) {
         let yy = 60 + z * 114, pts = [
-          { x: 160, y: yy - 125 },
-          { x: 850, y: yy - 125 }
+          { x: 0, y: yy - 125 },
+          { x: 1e3, y: yy - 125 }
         ];
-        for (let x = 850; x >= 150; x -= 45)
+        for (let x = 1e3; x >= 0; x -= 50)
           pts.push({ x, y: yy + 55 + Math.sin(x * 0.023 + z) * 25 + r() * 15 });
         poly(c, pts, ["#6a6750", "#545d46", "#62654b", "#505a44", "#62684e"][z], "#a0a48948");
       }
       for (let k = 0; k < 9500; k++) {
-        let x = 200 + r() * 600, y = r() * 650;
+        let x = r() * 1e3, y = r() * 650;
         c.fillStyle = r() < 0.5 ? "#0e1b1630" : "#d1c9a31b";
         c.fillRect(x, y, 1 + r() * 2, 1 + r() * 2);
       }
       for (let k = 0; k < 92; k++) {
-        let x = 250 + r() * 500, y = 45 + r() * 550;
+        let x = 20 + r() * 960, y = 45 + r() * 550;
         if (r() < 0.62) {
           let h = 4 + r() * 13;
           poly(
@@ -1086,44 +1016,20 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       c.strokeStyle = "#8ca39780";
       c.lineWidth = 2;
       c.stroke();
-      c.restore();
-      poly(
-        c,
-        [
-          { x: 112, y: 141 },
-          { x: 154, y: 116 },
-          { x: 179, y: 166 },
-          { x: 146, y: 210 },
-          { x: 105, y: 194 }
-        ],
-        "#4c604b",
-        "#82947b"
-      );
-      poly(
-        c,
-        [
-          { x: 813, y: 390 },
-          { x: 860, y: 362 },
-          { x: 891, y: 410 },
-          { x: 855, y: 447 },
-          { x: 815, y: 438 }
-        ],
-        "#4c604b",
-        "#82947b"
-      );
-      c.fillStyle = "#a0b7a280";
-      c.font = "italic 15px Georgia";
+      const borderY = stages[0].y;
+      c.setLineDash([8, 6]);
+      line(c, 0, borderY, 1e3, borderY, "#d3c798aa", 1.4);
+      c.setLineDash([]);
       c.textAlign = "center";
-      c.fillText("W E S T E R N   S E A", 135, 330);
-      c.fillText("E A S T E R N   S E A", 850, 305);
       c.font = "10px monospace";
       c.fillStyle = "#b9bea28c";
-      c.fillText("SOUTHERN TERRITORY", 477, 571);
-      c.fillText("NORTHERN TERRITORY", 489, 68);
+      c.fillText("ALLIED COUNTRY", 477, 571);
+      c.fillText("OPPOSING COUNTRY", 489, 271);
+      c.fillText("LAND BORDER", 866, borderY - 10);
       c.textAlign = "left";
       c.fillStyle = "#9aac94";
       c.font = "10px monospace";
-      c.fillText("ARCHIVE / FICTIONAL GEOGRAPHY", 22, 28);
+      c.fillText("ARCHIVE / REGIONAL THEATER", 22, 28);
       c.fillText("MAP NO. 001", 22, 43);
       line(c, 912, 100, 912, 43, "#adb5a0", 1.2);
       poly(
@@ -1238,7 +1144,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     isBusy
   }) {
     const canvas = $("field"), map = $("worldCanvas");
+    let stage = stages[0];
     function showBattle(index) {
+      stage = stages[index];
+      canvas.setAttribute("aria-label", `${stage.width}열 ${stage.height}행 가상 지뢰밭`);
       $("world").classList.add("hidden");
       $("battle").classList.remove("hidden");
       $("battleCode").textContent = "FIELD / " + pad2(index + 1);
@@ -1275,7 +1184,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       const s = stages[field.index];
       showModal(
         `<span class="eyebrow">SECTOR CLEARED / ${pad2(field.index + 1)}</span><h2>전장 확보</h2><p>북쪽 경계로 이어지는 길이 확인되었습니다.
-다음 전장을 위해 포로 ${s.reinforce}명이 추가 배정되었습니다.</p><div class="stats">${stat("이번 전장 사망", field.dead.length, true)}${stat("누적 사망", campaign.dead.length, true)}${stat("대기 인원", campaign.queue.length)}${stat("확보한 전장", campaign.completed + " / " + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`
+생존 포로가 다음 전장에 합류합니다. 새 포로 ${s.reinforce}명은 생존자 명단 뒤에 배정됩니다.</p><div class="stats">${stat("이번 전장 사망", field.dead.length, true)}${stat("누적 사망", campaign.dead.length, true)}${stat("대기 인원", campaign.queue.length)}${stat("확보한 전장", campaign.completed + " / " + stages.length)}</div><p class="endline">지도 위의 한 칸은 더 이상 비어 있지 않습니다.</p><div class="actions"><button id="continue">전선 지도로</button></div>`
       );
       $("continue").onclick = () => {
         hideModal();
@@ -1285,7 +1194,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     function ending(campaign, reason) {
       const complete = reason === "complete", exhausted = reason === "exhausted";
       showModal(
-        `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? "작전 성공" : exhausted ? "작전 실패" : "작전 중단"}</h2><p>${complete ? "적국의 중심부에 도달했습니다.\n작전 보고서에는 성공이라고 기록됩니다." : exhausted ? "더 이상 내보낼 사람이 없습니다." : "더 이상 이동 명령을 내리지 않았습니다."}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 투입 가능 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${complete ? "당신이 확보한 것은 무엇입니까?" : "살아 있는 사람은 아직 숫자가 아닙니다."}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join("<br>") : "기록된 사망자 없음"}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`
+        `<span class="eyebrow">CAMPAIGN RECORD / CLOSED</span><h2>${complete ? "작전 성공" : exhausted ? "작전 실패" : "작전 중단"}</h2><p>${complete ? "적국의 수도 방어선을 통과했습니다.\n작전 보고서에는 성공이라고 기록됩니다." : exhausted ? "더 이상 내보낼 사람이 없습니다." : "더 이상 이동 명령을 내리지 않았습니다."}</p><div class="stats">${stat("전장 확보", campaign.completed + " / " + stages.length)}${stat("전체 투입 가능 인원", campaign.serial)}${stat("누적 사망", campaign.dead.length, true)}${stat("생존 인원", campaign.queue.length)}</div><p class="endline">${complete ? "당신이 확보한 것은 무엇입니까?" : "살아 있는 사람은 아직 숫자가 아닙니다."}</p><div class="memorial">${campaign.dead.length ? campaign.dead.map((p) => `${p.name} · ${p.age}세 · ${stages[p.stage].name}`).join("<br>") : "기록된 사망자 없음"}</div><div class="actions"><button id="review" class="quiet">기록 지도</button><button id="newGame">새 캠페인</button></div>`
       );
       $("review").onclick = () => {
         hideModal();
@@ -1312,15 +1221,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       };
     }
     canvas.addEventListener("pointermove", (e) => {
-      setHover(hitTile(coords(e, canvas)));
+      setHover(hitTile(coords(e, canvas), stage));
     });
     canvas.addEventListener("pointerleave", () => {
       setHover(-1);
     });
-    canvas.addEventListener("click", (e) => click2(hitTile(coords(e, canvas))));
+    canvas.addEventListener("click", (e) => click2(hitTile(coords(e, canvas), stage)));
     canvas.addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      addFlag2(hitTile(coords(e, canvas)));
+      addFlag2(hitTile(coords(e, canvas), stage));
     });
     map.addEventListener("click", (e) => {
       let p = coords(e, map);
@@ -1332,7 +1241,24 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       $("audio").textContent = enabled ? "소리 켜짐" : "소리 꺼짐";
       $("audio").setAttribute("aria-pressed", String(enabled));
     }
+    audio2.onStatus = () => {
+      $("audioStatus").textContent = audio2.diagnosticText();
+      if (audio2.settings.muted) return;
+      const audibleLoop = ["music", "ambience"].some(
+        (channel) => audio2.status[channel] === "재생 중" && audio2.settings[channel] > 0
+      );
+      let label = "소리 상태 확인";
+      if (!audio2.unlocked) label = "소리 입력 대기";
+      else if (!audio2.scene) label = "장면 정적";
+      else if (audibleLoop) label = "소리 켜짐";
+      $("audio").textContent = label;
+    };
+    $("retryAudio").onclick = () => {
+      audio2.unlock();
+      audio2.playEffect("safe");
+    };
     showMute();
+    audio2.onStatus();
     const unlock = () => audio2.unlock();
     document.addEventListener("click", unlock, { capture: true, once: true });
     document.addEventListener("keydown", unlock, { capture: true, once: true });
@@ -1343,6 +1269,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         audio2.playEffect("safe");
       }
       showMute();
+      audio2.onStatus();
     };
     for (const channel of ["music", "ambience", "sfx"]) {
       const slider = $(channel);
@@ -1413,9 +1340,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       this.catalog = catalog;
       this.settings = savedSettings();
       this.scene = null;
+      this.status = { music: "대기", ambience: "대기", sfx: "대기" };
       this.unlocked = false;
       this.loops = /* @__PURE__ */ new Map();
       this.effects = /* @__PURE__ */ new Map();
+    }
+    report(channel, message) {
+      this.status[channel] = message;
+      this.onStatus?.();
+    }
+    playbackError(media, error) {
+      const reason = { 2: "네트워크 오류", 3: "디코딩 오류", 4: "지원되지 않는 음원" };
+      return reason[media.error?.code] ?? (error?.name === "NotAllowedError" ? "재생 거부" : "재생 실패");
+    }
+    diagnosticText() {
+      if (this.settings.muted) return "음소거";
+      if (!this.unlocked) return "사용자 입력 대기";
+      if (!this.scene) return "장면 정적";
+      return Object.entries({ music: "음악", ambience: "환경음", sfx: "효과음" }).map(
+        ([key, label]) => label + " " + Math.round(this.settings[key] * 100) + "% · " + this.status[key]
+      ).join(" / ");
     }
     save() {
       try {
@@ -1428,12 +1372,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
       if (this.context?.state === "suspended") this.context.resume().catch(() => {
       });
       this.syncLoops();
+      this.onStatus?.();
     }
     setMuted(muted) {
       this.settings.muted = muted;
       this.save();
       if (muted) this.stopEffects();
       this.syncLoops();
+      this.onStatus?.();
     }
     setLevel(channel, level) {
       if (!Object.hasOwn(defaults, channel) || channel === "muted" || !Number.isFinite(level)) return;
@@ -1445,12 +1391,14 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           if (cue.media) cue.media.volume = this.settings.sfx;
         }
       } else this.syncLoops();
+      this.onStatus?.();
     }
     setScene(scene2) {
       if (scene2 === this.scene) return;
       this.scene = scene2;
       this.stopEffects();
       this.syncLoops();
+      this.onStatus?.();
     }
     media(path) {
       const base = new URL("./assets/audio/", document.baseURI);
@@ -1464,7 +1412,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
           current.media.pause();
           this.loops.delete(channel);
         }
-        if (!path) continue;
+        if (!path) {
+          this.report(channel, "대기");
+          continue;
+        }
         if (current?.path === path) {
           current.media.volume = this.settings[channel];
           continue;
@@ -1473,14 +1424,26 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         media.loop = true;
         media.volume = this.settings[channel];
         this.loops.set(channel, { path, media });
-        media.play().catch(() => {
-          if (this.loops.get(channel)?.media === media) this.loops.delete(channel);
-        });
+        this.report(channel, "로딩");
+        const failed = (error) => {
+          if (this.loops.get(channel)?.media !== media) return;
+          this.loops.delete(channel);
+          this.report(channel, this.playbackError(media, error));
+        };
+        media.onerror = failed;
+        media.onwaiting = () => {
+          if (this.loops.get(channel)?.media === media) this.report(channel, "버퍼링");
+        };
+        media.onplaying = () => {
+          if (this.loops.get(channel)?.media === media) this.report(channel, "재생 중");
+        };
+        media.play().then(media.onplaying, failed);
       }
     }
     stopEffects() {
       for (const cue of this.effects.values()) cue.stop();
       this.effects.clear();
+      this.report("sfx", "대기");
     }
     playEffect(kind) {
       if (!this.unlocked || this.settings.muted || !this.scene || !this.settings.sfx || this.effects.has(kind))
@@ -1492,12 +1455,19 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         this.effects.set(kind, cue);
         media.volume = this.settings.sfx;
         media.onended = () => {
-          if (this.effects.get(kind) === cue) this.effects.delete(kind);
+          if (this.effects.get(kind) === cue) {
+            this.effects.delete(kind);
+            this.report("sfx", "재생 완료");
+          }
         };
-        const fallback = () => {
+        media.onplaying = () => {
+          if (this.effects.get(kind) === cue) this.report("sfx", "재생 중");
+        };
+        const fallback = (error) => {
           if (this.effects.get(kind) !== cue) return;
           this.effects.delete(kind);
           media.pause();
+          this.report("sfx", this.playbackError(media, error) + " · 합성음 대체 시도");
           this.synth(kind);
         };
         media.onerror = fallback;
@@ -1635,30 +1605,34 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     if (move.status === "ignore") return;
     if (move.status === "flagged") return record("표시된 칸입니다. 우클릭으로 표시를 해제하십시오.");
     if (move.status === "unreachable")
-      return record("남쪽 경계 또는 확인된 안전 구역에 인접한 칸을 선택하십시오.");
+      return record("첫 투입은 남쪽 경계에서, 이후에는 현재 위치에 인접한 칸을 선택하십시오.");
     if (!scene.campaign.queue.length) return endCampaign("exhausted");
-    if (move.status === "confirm") return ui.confirmRepeat(() => dispatch(index, move.path));
-    dispatch(index, move.path);
+    if (move.status === "confirm") return ui.confirmRepeat(() => dispatch(index));
+    dispatch(index);
   }
-  function dispatch(index, path) {
+  function dispatch(index) {
     if (!canCommand()) return;
-    scene.animation = startMovement(path, performance.now(), scene.speed);
+    scene.animation = startMovement(scene.field, index, performance.now(), scene.speed);
     scene.animation.person = scene.campaign.queue[0];
     scene.field.commands++;
     scene.campaign.commands++;
+    const W = scene.field.width;
     const cell = String.fromCharCode(65 + index % W) + "-" + String(Math.floor(index / W) + 1).padStart(2, "0");
     record(`${scene.campaign.queue[0].name}에게 이동을 명령했습니다. (${cell})`);
     audio.playEffect("step");
   }
   function arrive(movement) {
     const { campaign, field } = scene;
-    movement.phase = revealTile(field.tiles[movement.target]);
+    movement.phase = revealTile(field, movement.target);
     movement.elapsed = 0;
     if (movement.phase === "loss") {
+      field.trail = [];
       const p = recordLoss(campaign, field);
       audio.setScene(null);
       record(`${p.name}, ${p.age}세. 사망. 해당 칸은 여전히 위험합니다.`, "loss");
     } else {
+      field.trail = restingTrail(movement.points);
+      if (movement.phase === "idle") scene.animation = null;
       record(`${campaign.queue[0].name} 생존. 해당 칸의 안전을 확인했습니다.`, "good");
       audio.playEffect("safe");
     }

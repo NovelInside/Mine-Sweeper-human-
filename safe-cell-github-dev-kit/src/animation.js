@@ -1,40 +1,43 @@
-import { W, H } from './maps.js';
+const tileMs = 2500;
 
-const muster = { x: 5.5, y: H + 1.5 };
-const tileMs = 1000;
+export function muster(field) {
+  return { x: Math.floor((field.width - 1) / 2) + 0.5, y: field.height + 1.5 };
+}
 
-export function startMovement(path, now, speed) {
-  if (!path.length) throw new RangeError('A movement needs at least one field tile.');
-  const points = [muster];
-  const entryX = (path[0] % W) + 0.5;
-  // Walk along the assembly area before turning into the selected column.
-  const across = entryX - muster.x;
-  for (let i = 1; i <= Math.abs(across); i++) {
-    points.push({ x: muster.x + i * Math.sign(across), y: muster.y });
+export function restingPose(field) {
+  const points = field.trail?.length ? field.trail : [muster(field)];
+  return { points, progress: points.length - 1, phase: 'idle' };
+}
+
+export function startMovement(field, target, now, speed) {
+  const points = [...restingPose(field).points];
+  const start = points.length - 1;
+  const x = target % field.width + 0.5;
+  if (field.position == null) {
+    const origin = points[0];
+    for (let i = 1; i <= Math.abs(x - origin.x); i++)
+      points.push({ x: origin.x + i * Math.sign(x - origin.x), y: origin.y });
+    points.push({ x, y: field.height + 0.5 });
   }
-  points.push({ x: entryX, y: H + 0.5 });
-  for (const i of path) points.push({ x: (i % W) + 0.5, y: Math.floor(i / W) + 0.5 });
-  return {
-    points,
-    phase: 'out',
-    lastFrame: now,
-    elapsed: 0,
-    gait: 0,
-    progress: 0,
-    speed,
-    target: path.at(-1),
-  };
+  points.push({ x, y: Math.floor(target / field.width) + 0.5 });
+  return { points, target, start, phase: 'out', lastFrame: now, elapsed: 0, progress: start, speed };
+}
+
+// Keep the last edge for the escort pose. Earlier loops add no distance to its way home.
+export function restingTrail(points) {
+  const previous = points.at(-2);
+  const firstVisit = points.findIndex(p => p.x === previous.x && p.y === previous.y);
+  return [...points.slice(0, firstVisit + 1), points.at(-1)];
 }
 
 export function positionAt(movement, progress) {
-  if (!movement || progress <= 0) return { x: muster.x, y: muster.y - progress };
+  if (progress <= 0) return { x: movement.points[0].x, y: movement.points[0].y - progress };
   const offset = Math.min(movement.points.length - 1, progress);
   const index = Math.floor(offset);
   const fraction = offset - index;
-  const weight = fraction * fraction * (3 - 2 * fraction);
   const from = movement.points[index];
   const to = movement.points[index + 1] ?? from;
-  return { x: from.x + (to.x - from.x) * weight, y: from.y + (to.y - from.y) * weight };
+  return { x: from.x + (to.x - from.x) * fraction, y: from.y + (to.y - from.y) * fraction };
 }
 
 export function actorPositions(movement) {
@@ -51,7 +54,7 @@ export function prisonerAbsent(movement) {
 
 export function isWalking(movement) {
   return (
-    movement?.phase === 'out' || movement?.phase === 'return' || movement?.phase === 'escortReturn'
+    movement?.phase === 'out' || movement?.phase === 'escortReturn'
   );
 }
 
@@ -60,14 +63,12 @@ export function advanceMovement(movement, now) {
   const dt = Math.min(80, Math.max(0, now - movement.lastFrame)) * movement.speed;
   movement.lastFrame = now;
   movement.elapsed += dt;
-  if (isWalking(movement)) movement.gait += dt;
   const end = movement.points.length - 1;
   switch (movement.phase) {
     case 'out':
-      movement.progress = Math.min(end, movement.elapsed / tileMs);
+      movement.progress = Math.min(end, movement.start + movement.elapsed / tileMs);
       if (movement.progress === end) return 'arrived';
       break;
-    case 'return':
     case 'escortReturn':
       movement.progress = Math.max(0, end - movement.elapsed / tileMs);
       if (movement.progress === 0) return 'finished';
