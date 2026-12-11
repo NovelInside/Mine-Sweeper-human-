@@ -1,14 +1,20 @@
 # Audio guide
 
-- SFX: soft footsteps (several variations), cloth movement, wind, low ambient rumble, muted incident sound, short transition/command UI sounds. No celebratory casualty cues.
-- Music: original sparse ambient score, restrained low sustained tones, minimal melodic fragments, separate world-map and field loops if time permits. Allow silence during and after loss. No existing copyrighted recordings or melodies without permission.
-- Browser: start after user interaction, separate master/music/SFX controls, mute, loop without obvious seams, prevent overlapping duplicate sounds. Use relative asset URLs and graceful missing-file fallback.
-- Production: use programmatically synthesized original sound as placeholder, or import original/licensed audio files from a separate production workflow. Preferred web formats OGG/MP3 with WAV source where useful; confirm browser support and actual licenses. Final files require listening review. Maintain provenance register.
+## Playback
 
-## AUD-01 playback
+Campaign Start activates playback on first use. The browser remembers explicit mute choices and the music, ambience and effect levels under `safe-cell.audio.v1`. The mixer reports user-gesture rejection, network and decode errors, the affected source, and the actual channel state. Retry uses a new user gesture. An unreadable local file falls back to the corresponding built-in audio.
 
-The header mute button and the three channel sliders apply immediately. The browser stores preferences under `safe-cell.audio.v1`. The first visit starts muted. Playback waits for a user gesture. Campaign state is still held in memory.
+The world and battlefield music and ambience loop. The ending cue plays once. Footsteps follow the prisoner's gait contacts. The impact and short breath cue precede silence through the escort's return. Field music and ambience resume when the escort returns.
 
-To supply a track, place a licensed OGG, MP3, WAV or M4A file under `assets/audio/` and set its relative filename in `assets/audio/tracks.js`. The `world` and `field` entries each have a looping `music` and `ambience` slot. Shared paths keep playing across a scene change. The `effects` entries are one-shots; an active cue of the same kind is not started twice. Empty loop slots stay silent. The existing synthesized step and safe cues also serve as fallback if their configured audio files cannot play. All channels fall silent on a loss until the escort returns. Add the source and rights to ASSET_REGISTER.md and run `npm run build:standalone` to embed the files for offline use.
+## Local audition
 
-AUD-02 supplies music and wind for both scenes, plus footstep and safe-tile cues. The Chromium smoke test checks actual looping music and wind and both one-shots in the module and offline standalone builds. Creator listening review is pending. [Asset provenance](ASSET_REGISTER.md)
+Select one or more Ogg files in **음량 설정 → 로컬 음원 불러오기**. The picker recognizes the following filenames.
+
+| File | Playback |
+|---|---|
+| `world_music.ogg`, `field_music.ogg`, `ending_music.ogg` | Map, field and ending music |
+| `wind.ogg` | Map and field ambience |
+| `step.ogg`, `cloth.ogg` | Foot contact and an optional movement-start cloth cue |
+| `explosion.ogg`, `fear.ogg`, `gunshot.ogg` | Impact, short breath or fear cue, and alternate impact when no local explosion file plays |
+
+Files use in-memory object URLs for the current tab. **내장 음원으로** clears the selection, and closing or reloading the document also clears it. The public module and single-file build use only the project's original procedural sounds. Only add distributable audio to the built-in catalog, record its source and rights, and rebuild the standalone. [Asset provenance](ASSET_REGISTER.md)

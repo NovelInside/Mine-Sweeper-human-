@@ -44,7 +44,9 @@ def tile_position(canvas, width, height, col, row):
     box = canvas.bounding_box()
     if canvas.evaluate("(canvas) => canvas.classList.contains('rework-scene')"):
         y = (row + 0.5) / height
-        west, east = 0.3 - 0.1 * y, 0.7 + 0.1 * y
+        north_west = 0.32 if width == 7 else 0.30
+        west = north_west + (0.2 - north_west) * y
+        east = 1 - west
         x = west + (east - west) * (col + 0.5) / width
         y = 0.30 + 0.47 * y
     else:

@@ -1,4 +1,4 @@
-import { actorPoses, positionAt, prisonerAbsent } from './animation.js';
+import { actorPoses, positionAt, prisonerAbsent, walkTick } from './animation.js';
 
 function surface(width, height) {
   const canvas = document.createElement('canvas');
@@ -150,8 +150,7 @@ export function makeGrid(width, height, project, { width: W, height: H }, border
 function sprite(c, art, role, pose, x, y, scale, returning = false) {
   const { width, height, pivot, walk_frames } = art.frame;
   // Distance drives the gait. The quicker return takes one full cycle per tile.
-  const gait = returning ? -pose.distance : pose.distance * 2;
-  const tick = pose.walking ? Math.floor(gait * walk_frames + (role === 'escort' ? 1 : 0)) : 0;
+  const tick = pose.walking ? walkTick(pose.distance, returning, role === 'escort', walk_frames) : 0;
   const frame = (tick % walk_frames + walk_frames) % walk_frames;
   const sheet = art.images[`${role}_${pose.walking ? 'walk' : 'idle'}_${pose.direction}`];
   c.beginPath();
@@ -164,7 +163,7 @@ function sprite(c, art, role, pose, x, y, scale, returning = false) {
   );
 }
 
-export function drawPixelActors(ctx, art, queueSize, movement, project, height, border) {
+export function drawPixelActors(ctx, art, queueSize, movement, project, height, border, firstField) {
   ctx.imageSmoothingEnabled = false;
   const absent = prisonerAbsent(movement);
   const waiting = Math.min(queueSize - (absent ? 0 : 1), 9);
@@ -172,16 +171,16 @@ export function drawPixelActors(ctx, art, queueSize, movement, project, height, 
   const actors = Object.entries(actorPoses(movement)).flatMap(([role, pose]) => {
     if (role === 'prisoner' && (absent || !queueSize)) return [];
     const depth = pose.y + 10 - height;
-    const scale = border
+    const scale = firstField
       ? ((role === 'escort' ? 0.6 : 0.65) + depth * 0.028) * 1.08
-      : ((role === 'escort' ? 0.82 : 0.78) + depth * 0.035) * 0.43;
+      : ((role === 'escort' ? 0.82 : 0.78) + depth * 0.035) * (border ? 0.46 : 0.43);
     return [{ role, pose, scale, ...project(pose.x, pose.y), returning: movement.phase === 'escortReturn' }];
   });
   for (let j = 0; j < waiting; j++) {
     const point = border
       ? project(0.65 + (j % 5) * 0.31, height + 1.56 + Math.floor(j / 5) * 0.83)
       : { x: 160 + j * 31, y: 659 };
-    actors.push({ role: 'prisoner', pose: north, scale: border ? 0.76 : 0.37, ...point });
+    actors.push({ role: 'prisoner', pose: north, scale: firstField ? 0.76 : border ? 0.40 : 0.37, ...point });
   }
   if (!border) actors.push({ role: 'escort', pose: north, x: 675, y: 660, scale: 0.44 });
   for (const actor of actors.sort((a, b) => a.y - b.y))
