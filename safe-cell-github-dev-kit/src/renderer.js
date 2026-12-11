@@ -1,12 +1,12 @@
 import { stages } from './maps.js';
 import { routeTo } from './rules.js';
-import { actorPositions, restingPose, prisonerAbsent, isWalking } from './animation.js';
+import { fieldProjection } from './field-projection.js';
+import { actorPositions, restingPose, prisonerAbsent } from './animation.js';
 import {
   paintPixelGround,
   makeGrid,
   drawPixelActors,
-  drawPixelCloseup,
-  makeCloseupBackground,
+  drawPixelEffects,
 } from './pixel-field.js';
 const pad = (n) => String(n).padStart(2, '0');
 const rng = (seed) => () => {
@@ -45,31 +45,14 @@ function ellipse(c, x, y, rx, ry, color) {
   c.fillStyle = color;
   c.fill();
 }
-export function hitTile(p, {width: W, height: H}) {
-  let y = (p.y - 93) / 49;
-  const depth = y;
-  y -= 10 - H;
-  if (y < 0 || y >= H) return -1;
-  let x = (p.x - 500) / (61 * (0.76 + depth * 0.025)) + W / 2;
-  if (x < 0 || x >= W) return -1;
-  return Math.floor(y) * W + Math.floor(x);
-}
-
-export function createRenderer(canvas, map, close) {
+export function createRenderer(canvas, map) {
   const ctx = canvas.getContext('2d'),
-    mc = map.getContext('2d'),
-    cc = close.getContext('2d');
+    mc = map.getContext('2d');
   const terrain = document.createElement('canvas');
-  terrain.width = 1000;
-  terrain.height = 720;
   const tc = terrain.getContext('2d');
-  let W, H;
-  function proj(x, y) {
-    y += 10 - H;
-    const yy = 93 + y * 49,
-      scale = 0.76 + y * 0.025;
-    return { x: 500 + (x - W / 2) * 61 * scale, y: yy };
-  }
+  let W, H, projection;
+  const proj = (x, y) => projection.project(x, y);
+  const hitTile = (point) => projection?.hitTile(point) ?? -1;
   function tilePoly(i, inset = 0) {
     let x = i % W,
       y = Math.floor(i / W);
@@ -80,21 +63,33 @@ export function createRenderer(canvas, map, close) {
       proj(x + inset, y + 1 - inset),
     ];
   }
-  let activeArt, grid, closeupBackground;
+  let activeArt, grid, border;
   function buildTerrain(field, art) {
     W = field.width;
     H = field.height;
-    activeArt = art && art.id === stages[field.index].art ? art : null;
+    border = field.index === 0 ? art?.border : undefined;
+    canvas.height = terrain.height = 720;
+    canvas.width = terrain.width = border ? 720 * border.width / border.height : 1000;
+    projection = fieldProjection(field, border, canvas);
+    activeArt = art;
     canvas.classList.toggle('pixel-art', Boolean(activeArt));
-    close.classList.toggle('pixel-art', Boolean(activeArt));
-    ctx.imageSmoothingEnabled = cc.imageSmoothingEnabled = !activeArt;
-    if (activeArt) {
-      paintPixelGround(tc, art.images, rng(field.seed), proj, field);
-      grid = makeGrid(terrain.width, terrain.height, proj, field);
-      closeupBackground ??= makeCloseupBackground(art.images);
-      return;
+    canvas.classList.toggle('rework-scene', Boolean(border));
+    grid = null;
+    if (border) {
+      tc.drawImage(art.images.border, 0, 0, canvas.width, canvas.height);
+    } else if (activeArt) {
+      const prefix = art.world.nodes[field.index].backgroundPrefix;
+      const { images } = art;
+      paintPixelGround(tc, {
+        ...images,
+        horizon: images[prefix + 'horizon'],
+        left: images[prefix + 'left'],
+        right: images[prefix + 'right'],
+      }, rng(field.seed), proj, field);
+    } else {
+      buildLegacyTerrain(field);
     }
-    buildLegacyTerrain(field);
+    if (activeArt) grid = makeGrid(canvas.width, canvas.height, proj, field, border);
   }
 
   function buildLegacyTerrain(field) {
@@ -226,63 +221,12 @@ export function createRenderer(canvas, map, close) {
     }
     c.textAlign = 'left';
   }
-  function drawFigure(c, p, guard = false, phase = 0, scale = 1, fade = 1) {
-    c.save();
-    c.translate(p.x, p.y);
-    c.scale(scale, scale);
-    c.globalAlpha = fade;
-    ellipse(c, 3, 2, 9, 3, '#11191399');
-    let swing = Math.sin(phase) * 4;
-    const cloth = guard ? '#586852' : '#8c8771',
-      edge = guard ? '#27392a' : '#484a3b',
-      skin = guard ? '#a29579' : '#baa38b';
-    // Back view. Knees bend and feet alternate, shoulders and head tilt down.
-    line(c, -4, -12, -5 + swing, -5, edge, 5);
-    line(c, -5 + swing, -5, -6 + swing, 0, '#2c302a', 4);
-    line(c, 4, -12, 5 - swing, -5, edge, 5);
-    line(c, 5 - swing, -5, 6 - swing, 0, '#292e28', 4);
-    let bob = Math.abs(Math.sin(phase)) * 1.2;
-    c.translate(0, -bob);
-    poly(
-      c,
-      [
-        { x: -7, y: -25 },
-        { x: 5, y: -27 },
-        { x: 8, y: -13 },
-        { x: -6, y: -12 },
-      ],
-      cloth,
-      edge,
-    );
-    line(c, -6, -23, -8, -17, cloth, 4);
-    line(c, 6, -23, 8, -17, cloth, 4);
-    if (guard) {
-      c.fillStyle = '#303f31';
-      c.fillRect(-6, -24, 12, 10);
-      line(c, -7, -14, 7, -14, '#222d24', 2);
-      line(c, -8, -18, -9, -9, edge, 3);
-      line(c, 8, -18, 9, -9, edge, 3);
-    } else {
-      line(c, -8, -17, -2, -13, skin, 3);
-      line(c, 8, -17, 2, -13, skin, 3);
-      line(c, -3, -14, 3, -14, '#c5b697', 1.6);
-      line(c, -5, -23, 3, -18, '#77735f', 1.5);
-    }
-    ellipse(c, guard ? 0 : 1, -30, 5.8, 6.2, skin);
-    if (guard) {
-      ellipse(c, 0, -32, 7, 5, '#4b5b49');
-      line(c, -7, -29, 7, -29, '#243429', 2);
-    } else {
-      ellipse(c, 1, -32, 5.7, 4.8, '#4c4b40');
-      line(c, -2, -27, 4, -27, '#8c7864', 1.5);
-    }
-    c.restore();
-  }
   function drawField(_now, { field, campaign, animation, hover }) {
     if (!field) return;
     const busy = Boolean(animation);
     ctx.drawImage(terrain, 0, 0);
-    if (activeArt) ctx.drawImage(grid, 0, 0);
+    if (grid) ctx.drawImage(grid, 0, 0);
+    ctx.imageSmoothingEnabled = !activeArt;
     const t = field.tiles;
     for (let i = 0; i < field.tiles.length; i++) {
       let a = t[i],
@@ -343,318 +287,77 @@ export function createRenderer(canvas, map, close) {
       }
     }
     const pose = animation ?? restingPose(field);
-    if (activeArt) drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, 10 - H);
-    else drawLegacyActors(campaign, pose);
-    let vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
-    vig.addColorStop(0, '#0000');
-    vig.addColorStop(1, '#0b100b65');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, 1000, 720);
-  }
-
-  function drawLegacyActors(campaign, movement) {
-    const absent = prisonerAbsent(movement);
-    const waiting = Math.min(campaign.queue.length - (absent ? 0 : 1), 9);
-    for (let j = 0; j < waiting; j++) drawFigure(ctx, { x: 160 + j * 31, y: 659 }, false, 0, 0.87);
-    drawFigure(ctx, { x: 675, y: 660 }, true, 0, 1.03);
-    const { prisoner, escort } = actorPositions(movement);
-    const walking = isWalking(movement);
-    const phase = walking ? movement.progress * Math.PI * 2 : 0;
-    if (!absent && campaign.queue.length)
-      drawFigure(ctx, proj(prisoner.x, prisoner.y), false, phase, 0.78 + (prisoner.y + 10 - H) * 0.035);
-    drawFigure(
-      ctx,
-      proj(escort.x, escort.y),
-      true,
-      walking ? phase + 0.7 : 0,
-      0.82 + (escort.y + 10 - H) * 0.035,
-    );
-  }
-
-  // A close view of the two figures. Vector animation, no external art or graphic injury.
-  function drawSideFigure(c, x, y, guard, t, walking, returning = false) {
-    c.save();
-    c.translate(x, y);
-    if (returning) c.scale(-1, 1);
-    let phase = walking ? t : 0,
-      bob = walking ? Math.abs(Math.sin(phase)) * 2.5 : 0,
-      stride = walking ? Math.sin(phase) * 12 : 0;
-    c.translate(0, -bob);
-    ellipse(c, 0, 3, 26, 5, '#131b1699');
-    let coat = guard ? '#59684e' : '#88816c',
-      shade = guard ? '#303f32' : '#49483c',
-      skin = guard ? '#b7a78a' : '#b9a18a';
-    // Feet, bent knees, layered clothing and slumped posture.
-    line(c, -7, -53, -8 - stride * 0.65, -26, shade, 13);
-    line(c, -8 - stride * 0.65, -26, -10 - stride, 0, '#393c31', 10);
-    line(c, -15 - stride, 0, -1 - stride, 0, '#202720', 7);
-    line(c, 7, -53, 9 + stride * 0.65, -27, coat, 13);
-    line(c, 9 + stride * 0.65, -27, 12 + stride, 0, shade, 10);
-    line(c, 7 + stride, 0, 22 + stride, 0, '#262c25', 7);
-    let lean = guard ? 0 : 11;
-    poly(
-      c,
-      [
-        { x: -16 + lean, y: -107 },
-        { x: 8 + lean, y: -108 },
-        { x: 19, y: -56 },
-        { x: -17, y: -51 },
-      ],
-      coat,
-      '#2a3128',
-      2,
-    );
-    poly(
-      c,
-      [
-        { x: -16 + lean, y: -106 },
-        { x: -6 + lean, y: -96 },
-        { x: -7, y: -54 },
-        { x: -17, y: -51 },
-      ],
-      '#3c4434a0',
-    );
-    line(c, 2 + lean, -100, 7, -61, '#b2ac8a44', 2);
-    line(c, -15, -57, 17, -57, '#363b30', 4);
-    if (guard) {
-      poly(
-        c,
-        [
-          { x: -18, y: -101 },
-          { x: -31, y: -94 },
-          { x: -31, y: -65 },
-          { x: -17, y: -62 },
-        ],
-        '#394939',
-        '#25332a',
-        2,
-      );
-      line(c, 9, -101, 16, -80, coat, 11);
-      line(c, 16, -80, 10 + stride * 0.25, -64, shade, 8);
-      ellipse(c, 10 + stride * 0.25, -62, 4, 5, skin);
-      line(c, -8, -97, -8, -63, '#29382c', 3);
-      line(c, 13, -57, 13, -51, '#a9a485', 3);
+    if (activeArt) {
+      drawPixelEffects(ctx, activeArt, pose, proj);
+      drawPixelActors(ctx, activeArt, campaign.queue.length, pose, proj, H, border);
     } else {
-      line(c, 5 + lean, -103, -2, -83, coat, 11);
-      line(c, -2, -83, -19, -68, shade, 9);
-      line(c, -14, -70, -25, -69, skin, 7);
-      line(c, -16, -75, -25, -69, skin, 6);
-      line(c, -25, -73, -24, -65, '#dbceb0', 3);
-      line(c, -21, -74, -20, -65, '#d1c2a1', 2);
+      const { prisoner, escort } = actorPositions(pose);
+      const e = proj(escort.x, escort.y);
+      ellipse(ctx, e.x, e.y, 5, 4, '#bcc9b0');
+      if (campaign.queue.length && !prisonerAbsent(pose)) {
+        const p = proj(prisoner.x, prisoner.y);
+        ellipse(ctx, p.x, p.y, 5, 4, '#e0c995');
+      }
     }
-    let hx = guard ? 1 : 18,
-      hy = guard ? -119 : -111;
-    line(c, hx - 3, hy + 9, hx - 6, -104, skin, 9);
-    ellipse(c, hx, hy, 13, 16, skin);
-    poly(
-      c,
-      [
-        { x: hx - 12, y: hy - 12 },
-        { x: hx + 3, y: hy - 16 },
-        { x: hx + 13, y: hy - 7 },
-        { x: hx + 9, y: hy - 3 },
-        { x: hx - 9, y: hy - 2 },
-      ],
-      '#3d4033',
-    );
-    if (guard) {
-      ellipse(c, hx - 1, hy - 8, 16, 10, '#51604b');
-      line(c, hx - 16, hy - 4, hx + 17, hy - 4, '#26362b', 3);
-    } else {
-      line(c, hx + 8, hy + 2, hx + 12, hy + 3, '#5a5042', 1.5);
-      line(c, hx + 5, hy + 10, hx + 11, hy + 9, '#77634f', 1.5);
+    if (!border) {
+      const vig = ctx.createRadialGradient(500, 350, 260, 500, 350, 650);
+      vig.addColorStop(0, '#0000');
+      vig.addColorStop(1, '#0b100b65');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
-    c.restore();
-  }
-  function drawCloseup(_now, animation) {
-    let c = cc,
-      a = animation,
-      walking = isWalking(a),
-      loss = prisonerAbsent(a),
-      ret = a?.phase === 'return' || a?.phase === 'escortReturn',
-      phase = walking ? a.progress * Math.PI * 2 : 0;
-    if (activeArt) drawPixelCloseup(c, activeArt, closeupBackground, animation);
-    else drawLegacyCloseup(c, walking, ret, loss, phase);
-    if (loss) {
-      c.fillStyle = '#111a16aa';
-      c.fillRect(0, 0, 540, 210);
-      c.fillStyle = '#c2ad97';
-      c.textAlign = 'center';
-      c.font = '12px sans-serif';
-      c.fillText('기록 중단', 270, 115);
-    }
-    let v = c.createRadialGradient(270, 110, 95, 270, 110, 300);
-    v.addColorStop(0, '#0000');
-    v.addColorStop(1, '#10161099');
-    c.fillStyle = v;
-    c.fillRect(0, 0, 540, 210);
-    return loss
-      ? '현장 기록 / 신호 끊김'
-      : walking
-        ? ret
-          ? '현장 기록 / 귀환'
-          : '현장 기록 / 이동'
-        : '현장 기록 / 대기';
   }
 
-  function drawLegacyCloseup(c, walking, ret, loss, phase) {
-    let g = c.createLinearGradient(0, 0, 0, 210);
-    g.addColorStop(0, '#566053');
-    g.addColorStop(0.6, '#404c3d');
-    g.addColorStop(1, '#252e25');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 540, 210);
-    let scroll = walking ? (phase * 3.5) % 75 : 0;
-    for (let i = -1; i < 9; i++) {
-      let x = i * 75 - scroll;
-      poly(
-        c,
-        [
-          { x: x - 30, y: 118 },
-          { x: x + 12, y: 59 + (i % 3) * 9 },
-          { x: x + 60, y: 118 },
-        ],
-        '#354237',
-      );
-      line(c, x + 37, 145, x + 37, 79, '#343c30', 4);
-      line(c, x + 37, 100, x + 23, 89, '#343c30', 3);
-    }
-    c.fillStyle = '#303a2d';
-    c.fillRect(0, 154, 540, 56);
-    for (let i = 0; i < 22; i++) {
-      let x = (i * 29 - scroll * 2 + 580) % 580;
-      line(c, x, 181 + (i % 4) * 6, x + 12, 181 + (i % 4) * 6, '#68705b50', 1);
-    }
-    if (!loss) drawSideFigure(c, 335, 186, false, phase, walking, ret);
-    drawSideFigure(c, 192, 186, true, phase + 0.7, walking, ret);
+  function mapNodes(art) {
+    return art?.world.nodes.map(({ x, y }) => ({ x: x * map.width, y: y * map.height })) ?? [];
   }
 
-  // Existing atlas styling for the land corridor shown on the campaign map.
-  function drawWorld(campaign) {
-    const c = mc,
-      r = rng(9024);
-    c.fillStyle = '#525d45';
-    c.fillRect(0, 0, 1000, 650);
-    for (let x = 0; x < 1000; x += 50) line(c, x, 0, x, 650, '#6f8e7c12');
-    for (let y = 0; y < 650; y += 50) line(c, 0, y, 1000, y, '#6f8e7c12');
-    for (let z = 0; z < 5; z++) {
-      let yy = 60 + z * 114,
-        pts = [
-          { x: 0, y: yy - 125 },
-          { x: 1000, y: yy - 125 },
-        ];
-      for (let x = 1000; x >= 0; x -= 50)
-        pts.push({ x, y: yy + 55 + Math.sin(x * 0.023 + z) * 25 + r() * 15 });
-      poly(c, pts, ['#6a6750', '#545d46', '#62654b', '#505a44', '#62684e'][z], '#a0a48948');
-    }
-    for (let k = 0; k < 9500; k++) {
-      let x = r() * 1000,
-        y = r() * 650;
-      c.fillStyle = r() < 0.5 ? '#0e1b1630' : '#d1c9a31b';
-      c.fillRect(x, y, 1 + r() * 2, 1 + r() * 2);
-    }
-    for (let k = 0; k < 92; k++) {
-      let x = 20 + r() * 960,
-        y = 45 + r() * 550;
-      if (r() < 0.62) {
-        let h = 4 + r() * 13;
-        poly(
-          c,
-          [
-            { x: x - 7, y },
-            { x, y: y - h },
-            { x: x + 8, y },
-          ],
-          '#323f31',
-          '#78816a50',
-        );
-        line(c, x, y - h, x + 2, y, '#8e9375', 0.8);
-      } else ellipse(c, x, y, 3, 2, '#344c38');
-    }
-    c.beginPath();
-    c.moveTo(401, 15);
-    c.bezierCurveTo(435, 170, 350, 210, 380, 310);
-    c.bezierCurveTo(410, 400, 350, 460, 402, 600);
-    c.strokeStyle = '#7a9b8f';
-    c.lineWidth = 3;
-    c.stroke();
-    c.beginPath();
-    c.moveTo(680, 52);
-    c.bezierCurveTo(625, 150, 665, 240, 619, 345);
-    c.bezierCurveTo(605, 433, 635, 485, 565, 582);
-    c.strokeStyle = '#8ca39780';
-    c.lineWidth = 2;
-    c.stroke();
-    const borderY = stages[0].y;
-    c.setLineDash([8, 6]);
-    line(c, 0, borderY, 1000, borderY, '#d3c798aa', 1.4);
-    c.setLineDash([]);
+  function hitStage(point, art) {
+    return mapNodes(art).findIndex(node => Math.hypot(point.x - node.x, point.y - node.y) < 42);
+  }
+
+  function drawWorld(campaign, art) {
+    const c = mc;
+    const nodes = mapNodes(art);
+    map.classList.toggle('regional-art', Boolean(art));
+    c.fillStyle = '#283228';
+    c.fillRect(0, 0, map.width, map.height);
+    if (!art) return;
+    c.drawImage(art.images.world, 0, 0, map.width, map.height);
     c.textAlign = 'center';
-    c.font = '10px monospace';
-    c.fillStyle = '#b9bea28c';
-    c.fillText('ALLIED COUNTRY', 477, 571);
-    c.fillText('OPPOSING COUNTRY', 489, 271);
-    c.fillText('LAND BORDER', 866, borderY - 10);
-    c.textAlign = 'left';
-    c.fillStyle = '#9aac94';
-    c.font = '10px monospace';
-    c.fillText('ARCHIVE / REGIONAL THEATER', 22, 28);
-    c.fillText('MAP NO. 001', 22, 43);
-    line(c, 912, 100, 912, 43, '#adb5a0', 1.2);
-    poly(
-      c,
-      [
-        { x: 912, y: 32 },
-        { x: 906, y: 47 },
-        { x: 918, y: 47 },
-      ],
-      '#adb5a0',
-    );
-    c.textAlign = 'center';
-    c.fillText('N', 912, 25);
-    line(c, 910, 70, 939, 70, '#adb5a0');
-    line(c, 883, 70, 910, 70, '#adb5a0');
     for (let i = 0; i < stages.length - 1; i++) {
-      let a = stages[i],
-        b = stages[i + 1];
+      const a = nodes[i], b = nodes[i + 1];
       c.setLineDash([6, 8]);
-      line(c, a.x, a.y, b.x, b.y, i < campaign.completed ? '#b3cb9a' : '#c6c2a065', 2);
+      line(c, a.x, a.y, b.x, b.y, i < campaign.completed ? '#d2dfbc' : '#e5d3a3b8', 3);
       c.setLineDash([]);
     }
     for (let i = 0; i < stages.length; i++) {
-      let s = stages[i],
+      const s = nodes[i],
         active = i === campaign.completed && !campaign.ended,
         done = i < campaign.completed,
         clr = done ? '#aac997' : active ? '#ebd08b' : '#8b9a84';
-      ellipse(c, s.x, s.y, 25, 25, '#101a16aa');
+      ellipse(c, s.x, s.y, 35, 35, '#101a16aa');
       c.beginPath();
-      c.arc(s.x, s.y, 22, 0, Math.PI * 2);
+      c.arc(s.x, s.y, 30, 0, Math.PI * 2);
       c.lineWidth = active ? 3 : 1.3;
       c.strokeStyle = clr;
       c.stroke();
-      ellipse(c, s.x, s.y, 15, 15, active ? '#bca76d' : done ? '#5f8058' : '#4b5c4a');
-      c.font = 'bold 13px monospace';
+      ellipse(c, s.x, s.y, 23, 23, active ? '#bca76d' : done ? '#5f8058' : '#4b5c4a');
+      c.font = 'bold 19px monospace';
       c.textAlign = 'center';
       c.fillStyle = active ? '#20251c' : '#dae0c7';
-      c.fillText(done ? '✓' : pad(i + 1), s.x, s.y + 4);
-      let w = 142,
-        lx = i % 2 ? s.x + 31 : s.x - w - 31;
-      let ly = s.y - 13;
+      c.fillText(done ? '✓' : pad(i + 1), s.x, s.y + 6);
+      const w = 204;
+      const lx = i % 2 ? s.x + 45 : s.x - w - 45;
+      const ly = s.y - 19;
       c.fillStyle = '#18251eea';
-      c.fillRect(lx, ly, w, 28);
+      c.fillRect(lx, ly, w, 38);
       c.strokeStyle = clr + '85';
-      c.strokeRect(lx, ly, w, 28);
-      c.font = 'bold 13px sans-serif';
+      c.strokeRect(lx, ly, w, 38);
+      c.font = 'bold 20px sans-serif';
       c.fillStyle = clr;
-      c.fillText(s.name, lx + w / 2, ly + 18);
+      c.fillText(stages[i].name, lx + w / 2, ly + 26);
     }
-    c.textAlign = 'left';
-    c.font = '10px monospace';
-    c.fillStyle = '#a0b09b';
-    c.fillText('NO SCALE / ILLUSTRATIVE MAP', 20, 600);
-    line(c, 20, 612, 115, 612, '#a0b09b');
-    line(c, 20, 608, 20, 616, '#a0b09b');
-    line(c, 115, 608, 115, 616, '#a0b09b');
   }
-  return { buildTerrain, drawField, drawCloseup, drawWorld };
+  return { buildTerrain, drawField, drawWorld, hitStage, hitTile };
 }

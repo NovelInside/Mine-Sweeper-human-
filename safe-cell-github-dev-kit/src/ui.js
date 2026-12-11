@@ -1,13 +1,8 @@
 import { stages } from './maps.js';
-import { hitTile } from './renderer.js';
 const $ = (id) => document.getElementById(id);
 const stat = (label, value, loss = false) =>
   `<div class="stat ${loss ? 'loss' : ''}"><small>${label}</small><b>${value}</b></div>`;
 const pad = (n) => String(n).padStart(2, '0');
-function portrait(p) {
-  const tone = ['#b2a48b', '#8e7a65', '#c0ab92', '#a59076'][p.id % 4];
-  return `<svg viewBox="0 0 44 56"><path d="M3 56V48Q8 36 22 36T41 48V56" fill="#777969"/><path d="M17 31v8h10v-8" fill="${tone}"/><ellipse cx="22" cy="21" rx="11" ry="14" fill="${tone}"/><path d="M11 19Q8 4 23 5Q36 6 33 19L29 13 15 14Z" fill="#33382f"/><path d="M16 23h3m7 0h3M18 31h8" stroke="#4b443c" stroke-width="1.3"/><path d="M4 53h36" stroke="#5b6354"/></svg>`;
-}
 function showModal(html) {
   $('modalContent').innerHTML = html;
   $('modal').classList.remove('hidden');
@@ -26,6 +21,8 @@ function coords(e, el) {
 
 export function createUI({
   enterStage,
+  stageAt,
+  tileAt,
   click,
   addFlag,
   setHover,
@@ -39,9 +36,8 @@ export function createUI({
 }) {
   const canvas = $('field'),
     map = $('worldCanvas');
-  let stage = stages[0];
   function showBattle(index) {
-    stage = stages[index];
+    const stage = stages[index];
     canvas.setAttribute('aria-label', `${stage.width}열 ${stage.height}행 가상 지뢰밭`);
     $('world').classList.add('hidden');
     $('battle').classList.remove('hidden');
@@ -79,7 +75,7 @@ export function createUI({
       stat('지뢰 총량', '?');
     const p = movement?.person ?? campaign.queue[0];
     $('prisoner').innerHTML = p
-      ? `<div class="portrait">${portrait(p)}</div><div><small>포로 / ${String(p.id).padStart(4, '0')}</small><b>${p.name}</b><small>${p.age}세 · ${quiet ? '기록 종료' : busy ? '이동 중' : '대기 중'}</small></div>`
+      ? `<div><small>포로 / ${String(p.id).padStart(4, '0')}</small><b>${p.name}</b><small>${p.age}세 · ${quiet ? '기록 종료' : busy ? '이동 중' : '대기 중'}</small></div>`
       : '<div class="muted">대기 인원 없음</div>';
     $('message').textContent = field.last;
     $('logCount').textContent = field.log.length + '건';
@@ -93,11 +89,16 @@ export function createUI({
     $('quitBattle').disabled = busy;
     $('restart').disabled = busy;
     $('speed').disabled = busy;
-    $('fieldBanner').textContent = quiet
-      ? '현장 기록 / 명령 대기'
-      : busy
-        ? '이동 중 / 명령 대기'
-        : '북쪽 경계까지 이어지는 경로를 찾으십시오.';
+    setFieldPhase(movement?.phase);
+  }
+  function setFieldPhase(phase) {
+    const text = {
+      loss: '현장 기록 / 신호 끊김',
+      escortReturn: '현장 기록 / 호위병 귀환',
+      out: '이동 중 / 명령 대기',
+      win: '북쪽 경계 도달',
+    }[phase] ?? '북쪽 경계까지 이어지는 경로를 찾으십시오.';
+    if ($('fieldBanner').textContent !== text) $('fieldBanner').textContent = text;
   }
   function cleared(field, campaign) {
     const s = stages[field.index];
@@ -140,19 +141,19 @@ export function createUI({
     };
   }
   canvas.addEventListener('pointermove', (e) => {
-    setHover(hitTile(coords(e, canvas), stage));
+    setHover(tileAt(coords(e, canvas)));
   });
   canvas.addEventListener('pointerleave', () => {
     setHover(-1);
   });
-  canvas.addEventListener('click', (e) => click(hitTile(coords(e, canvas), stage)));
+  canvas.addEventListener('click', (e) => click(tileAt(coords(e, canvas))));
   canvas.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    addFlag(hitTile(coords(e, canvas), stage));
+    addFlag(tileAt(coords(e, canvas)));
   });
   map.addEventListener('click', (e) => {
     let p = coords(e, map);
-    let i = stages.findIndex((s) => Math.hypot(p.x - s.x, p.y - s.y) < 32);
+    const i = stageAt(p);
     if (i >= 0) enterStage(i);
   });
   function showMute() {
@@ -225,8 +226,6 @@ export function createUI({
     ending,
     confirmRepeat,
     hideModal,
-    setCameraLabel: (text) => {
-      $('cameraLabel').textContent = text;
-    },
+    setFieldPhase,
   };
 }

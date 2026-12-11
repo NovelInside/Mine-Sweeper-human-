@@ -18,8 +18,6 @@ export const stages = [
       '###.###',
     ],
     reinforce: 16,
-    x: 568,
-    y: 417,
   },
   {
     name: '수도 방어선',
@@ -39,7 +37,5 @@ export const stages = [
       '####.###',
     ],
     reinforce: 0,
-    x: 427,
-    y: 321,
   },
 ];

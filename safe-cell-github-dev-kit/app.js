@@ -1,10 +1,9 @@
 // SAFE CELL v0.2 — based on Ania Kubow's Minesweeper (MIT, 2020).
-import { stages } from './src/maps.js';
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
 import { startMovement, advanceMovement, restingTrail } from './src/animation.js';
 import { createRenderer } from './src/renderer.js';
-import { loadFieldArt } from './src/field-art.js';
+import { loadArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
 import { GameAudio } from './src/audio.js';
 
@@ -13,20 +12,24 @@ const audio = new GameAudio();
 const scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1 };
 let inBattle = false;
 const renderer = createRenderer(
-  ...['field', 'worldCanvas', 'closeup'].map((id) => document.getElementById(id)),
+  ...['field', 'worldCanvas'].map((id) => document.getElementById(id)),
 );
-let borderArt;
-loadFieldArt(stages[0].art)
-  .then((art) => {
-    borderArt = art;
-    if (inBattle && stages[scene.field.index].art === art.id)
+let art;
+loadArt()
+  .then((pack) => {
+    art = pack;
+    if (inBattle) {
       renderer.buildTerrain(scene.field, art);
+      renderer.drawField(performance.now(), scene);
+    } else renderer.drawWorld(scene.campaign, art);
   })
   .catch((error) =>
-    console.warn('First-field artwork unavailable; using procedural graphics.', error),
+    console.warn('Regional artwork unavailable; using fallback graphics.', error),
   );
 const ui = createUI({
   enterStage,
+  stageAt: (point) => renderer.hitStage(point, art),
+  tileAt: renderer.hitTile,
   click,
   addFlag,
   reset,
@@ -60,7 +63,7 @@ function showWorld() {
   inBattle = false;
   audio.setScene(scene.campaign.ended ? null : 'world');
   ui.showWorld(scene.campaign);
-  renderer.drawWorld(scene.campaign);
+  renderer.drawWorld(scene.campaign, art);
 }
 
 function enterStage(index) {
@@ -72,7 +75,7 @@ function enterStage(index) {
   scene.field = field;
   scene.hover = -1;
   ui.showBattle(index);
-  renderer.buildTerrain(field, borderArt);
+  renderer.buildTerrain(field, art);
   refreshBattle();
   renderer.drawField(performance.now(), scene);
 }
@@ -146,10 +149,12 @@ function arrive(movement) {
   }
 }
 
-function finishMovement(phase) {
+function finishMovement(movement) {
+  const { phase } = movement;
   scene.animation = null;
   refreshBattle();
   if (phase === 'escortReturn') {
+    scene.field.escortFacing = movement.route.at(-1).directions.escort;
     if (!scene.campaign.queue.length) return endCampaign('exhausted');
     audio.setScene('field');
   }
@@ -165,11 +170,11 @@ function tick(now) {
     if (movement) {
       const event = advanceMovement(movement, now);
       if (event === 'arrived') arrive(movement);
-      if (event === 'finished') finishMovement(movement.phase);
+      if (event === 'finished') finishMovement(movement);
     }
     if (!scene.field.done && !scene.campaign.ended) {
       renderer.drawField(now, scene);
-      ui.setCameraLabel(renderer.drawCloseup(now, scene.animation));
+      ui.setFieldPhase(scene.animation?.phase);
     }
   }
   requestAnimationFrame(tick);

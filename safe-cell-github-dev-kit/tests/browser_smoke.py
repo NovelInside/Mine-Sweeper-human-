@@ -1,16 +1,23 @@
 """Exercise the shipped UI. Usage: python tests/browser_smoke.py <url> [--captures DIR]"""
 import argparse
 import shutil
+import json
 from pathlib import Path
 from browser_audio import verify_file_playback, verify_shipped_audio, verify_denied_playback
-from game_frames import advance, finish, install
+from game_frames import advance, click_tile, finish, install
 from playwright.sync_api import expect, sync_playwright
 
 
 def play(page, url, captures):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.on("requestfailed", lambda request: errors.append(request.url))
+    def check_failed_request(request):
+        # Switching scenes pauses streamed tracks, which can cancel their in-flight reads.
+        if request.resource_type == "media" and request.failure == "net::ERR_ABORTED":
+            return
+        errors.append((request.url, request.failure))
+
+    page.on("requestfailed", check_failed_request)
     page.on("response", lambda response: errors.append(response.url) if response.status >= 400 else None)
     page.add_init_script("""Math.random = () => 0.999999;
         window.playedTones = [];
@@ -35,19 +42,28 @@ def play(page, url, captures):
             find("#" + canvas_id).screenshot(path=captures / (name + ".png"))
 
     width, height = 5, 5
+    manifest = Path(__file__).resolve().parents[1] / "assets/v03/manifest.json"
+    nodes = json.loads(manifest.read_text())["world"]["nodes"]
+
+    def map_click(index):
+        canvas = find("#worldCanvas")
+        expect(canvas).to_have_class("regional-art")
+        box = canvas.bounding_box()
+        assert abs(box["width"] / box["height"] - 1.5) < 0.005
+        node = nodes[index]
+        page.mouse.click(box["x"] + node["x"] * box["width"],
+                         box["y"] + node["y"] * box["height"])
 
     def tile(col, row, button="left"):
-        canvas = find("#field")
-        box = canvas.bounding_box()
-        y = row + 0.5 + 10 - height
-        x = 500 + (col + 0.5 - width / 2) * 61 * (0.76 + y * 0.025)
-        page.mouse.click(box["x"] + x * box["width"] / 1000,
-                         box["y"] + (93 + y * 49) * box["height"] / 720, button=button)
+        click_tile(page, width, height, col, row, button)
 
     expect(find(".stage b")).to_have_text(["남부 국경", "내륙 산악지대", "수도 방어선"])
     expect(find(".stage:enabled")).to_have_count(1)
     expect(find("#worldStats")).to_contain_text("22")
-    capture("worldCanvas", "world")
+    expect(find("#worldCanvas")).to_have_class("regional-art")
+    capture("worldCanvas", "operation-map")
+    map_click(2)
+    expect(find("#world")).to_be_visible()
     find("summary").click()
     for channel, keys, value in [("music", ("Home", "ArrowRight"), "1%"),
                                  ("ambience", ("End", "ArrowLeft"), "99%"),
@@ -62,16 +78,11 @@ def play(page, url, captures):
     previous_prisoner = None
     fields = [(5, 5), (7, 6), (8, 8)]
     for stage, (width, height) in enumerate(fields):
+        map_click(stage)
+        expect(find("#field.pixel-art")).to_be_visible()
+        advance(page, 32)
+        capture("field", ("01-southern-border", "02-inland-mountains", "03-capital-defenses")[stage])
         if stage == 0:
-            box = find("#worldCanvas").bounding_box()
-            page.mouse.click(box["x"] + 466 / 1000 * box["width"],
-                             box["y"] + 523 / 650 * box["height"])
-        else:
-            find(f'[data-stage="{stage}"]').click()
-        if stage == 0:
-            advance(page, 32)
-            capture("field", "field")
-            capture("closeup", "closeup")
             for speed in (2, 4, 1):
                 find("#speed").click()
                 expect(find("#speed")).to_have_text(f"속도 {speed}×")
@@ -84,10 +95,10 @@ def play(page, url, captures):
             tile(1, 4)
             expect(find("#back")).to_be_disabled()
             advance(page, 320)
-            expect(find("#cameraLabel")).to_contain_text("이동")
+            expect(find("#fieldBanner")).to_contain_text("이동")
             tile(2, 4)
-            advance(page, 7300)
-            expect(find("#cameraLabel")).to_contain_text("신호 끊김")
+            advance(page, 8050)
+            expect(find("#fieldBanner")).to_contain_text("신호 끊김")
             expect(find("#back")).to_be_disabled()
             expect(find("#logCount")).to_have_text("4건")
             finish(page)
