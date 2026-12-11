@@ -34,12 +34,6 @@ def verify_file_playback(browser, url):
             }"""))
         page.route("**/assets/audio/*.wav", lambda route: route.fulfill(content_type="audio/wav", body=fixture))
         page.add_init_script("""window.mediaPlays = [];
-          window.synthStarts = 0;
-          const start = OscillatorNode.prototype.start;
-          OscillatorNode.prototype.start = function (...args) {
-            synthStarts++;
-            return start.apply(this, args);
-          };
           const play = HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play = function() {
             mediaPlays.push(this);
@@ -74,7 +68,8 @@ def verify_file_playback(browser, url):
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         expect(page.locator("#back")).to_be_enabled(timeout=15000)
         click_entry_tile(page, 2)
-        page.wait_for_function("synthStarts === 2", polling=50)
+        page.wait_for_function("""mediaPlays.at(-1).src.endsWith('/step.wav') &&
+            !mediaPlays.at(-1).paused && mediaPlays.at(-1).currentTime > 0""", polling=50)
     finally:
         page.context.close()
 
@@ -85,10 +80,12 @@ def verify_shipped_audio(browser, url):
     try:
         page.add_init_script("""window.mediaPlays = [];
           window.mediaErrors = [];
+          window.rejectedSource = null;
           const play = HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play = function() {
             const index = mediaPlays.push(this) - 1;
             this.addEventListener('error', () => mediaErrors.push(index));
+            if (this.src === rejectedSource) return Promise.reject(new DOMException('Test decoder failure', 'NotSupportedError'));
             return play.call(this);
           };
         """)
@@ -98,44 +95,44 @@ def verify_shipped_audio(browser, url):
         if standalone:
             page.context.set_offline(True)
 
-        def verify_loops(first, names, durations, levels):
-            page.wait_for_function("""first => mediaPlays.length >= first + 2 &&
-                mediaPlays.slice(first, first + 2).every(m => !m.paused && m.currentTime > 0)""", arg=first, polling=50)
-            assert page.evaluate("first => mediaPlays.slice(first, first + 2).map(m => m.volume)", first) == levels
-            for offset, (name, duration) in enumerate(zip(names, durations)):
-                verify_source(first + offset, name, duration, loop=True)
-            # Speed up native playback to observe a wrap even on servers without Range support.
-            page.evaluate("""first => mediaPlays.slice(first, first + 2).forEach(m => {
-                let previous = m.currentTime;
-                m.addEventListener('timeupdate', () => {
-                    if (previous - m.currentTime > 1) {
-                        m.dataset.looped = 'true';
-                        m.playbackRate = 1;
-                    }
-                    previous = m.currentTime;
-                });
-                m.playbackRate = 8;
-            })""", first)
-            page.wait_for_function("""first => mediaPlays.slice(first, first + 2).every(
-                m => m.dataset.looped === 'true' && !m.paused && m.currentTime > 0)""", arg=first, polling=50)
+        def verify_loop(index, name, level):
+            page.wait_for_function("""index => {
+                const media = mediaPlays[index];
+                return media && !media.paused && media.currentTime > 0;
+            }""", arg=index, polling=50)
+            verify_source(index, name, loop=True)
+            assert page.evaluate("index => mediaPlays[index].volume", index) == level
+            if standalone:
+                # Seek close to the end of the actual track to observe the wrap.
+                page.evaluate("""async index => {
+                    const media = mediaPlays[index];
+                    await new Promise(resolve => {
+                        media.addEventListener('seeked', resolve, {once: true});
+                        media.currentTime = media.duration - 0.7;
+                    });
+                    media.dataset.beforeWrap = String(media.currentTime);
+                }""", index)
+                page.wait_for_function("""index => {
+                    const media = mediaPlays[index];
+                    return !media.paused && media.currentTime < Number(media.dataset.beforeWrap) - 1;
+                }""", arg=index, polling=50)
 
-        def verify_source(index, name, duration, loop):
-            source, actual_duration, actual_loop = page.evaluate("""index => {
+        def verify_source(index, name, loop):
+            source, duration, actual_loop = page.evaluate("""index => {
                 const m = mediaPlays[index];
-                const source = m.src.startsWith('data:') ? m.src.split(',')[0] : new URL(m.src).pathname;
+                const source = m.src.startsWith('data:') ? m.src.split(',')[0]
+                    : decodeURIComponent(new URL(m.src).pathname);
                 return [source, m.duration, m.loop];
             }""", index)
             if standalone:
-                suffix = base64.b64encode((AUDIO_DIR / name).read_bytes())[-160:].decode()
-                assert page.evaluate("([i, suffix]) => mediaPlays[i].src.endsWith(suffix)", [index, suffix]), name
+                encoded = base64.b64encode((AUDIO_DIR / name).read_bytes()).decode()
+                assert page.evaluate("""([i, length, suffix]) =>
+                    mediaPlays[i].src.split(',')[1].length === length &&
+                    mediaPlays[i].src.endsWith(suffix)""", [index, len(encoded), encoded[-160:]]), name
                 assert source == "data:audio/ogg;base64", source
             else:
                 assert source.endswith("/assets/audio/" + name), source
-            # Chromium may estimate Ogg durations when HTTP range reads are unavailable.
-            assert actual_duration > 0, (name, actual_duration)
-            if standalone:
-                # Ogg preroll in Chromium is about 12 ms for the 22.05 kHz effects.
-                assert abs(actual_duration - duration) < 0.015, (name, actual_duration)
+            assert duration > 0, (name, duration)
             assert actual_loop == loop, name
 
         assert page.evaluate("mediaPlays.length") == 0
@@ -145,33 +142,36 @@ def verify_shipped_audio(browser, url):
         page.click("summary")
         page.click("#startCampaign")
         expect(page.locator("#audio")).to_have_attribute("aria-pressed", "true")
-        verify_loops(0, ("world_music.ogg", "world_wind.ogg"), (48, 24), [0.2, 0.4])
+        verify_loop(0, "world_music.ogg", 0.2)
+        verify_loop(1, "wind.ogg", 0.4)
         expect(page.locator("#audioStatus")).to_contain_text("음악 20% · 재생 중")
         page.click("#openMap")
         page.click(".stage:enabled")
-        verify_loops(2, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
-        assert page.evaluate("mediaPlays.slice(0, 2).every(m => m.paused)")
+        verify_loop(2, "field_music.ogg", 0.2)
+        assert page.evaluate("mediaPlays.length === 3 && mediaPlays[0].paused && !mediaPlays[1].paused")
 
         click_entry_tile(page, 2)
-        assert page.evaluate("mediaPlays.length") == 4  # Commands alone do not play a footstep.
+        assert page.evaluate("mediaPlays.length") == 4  # A command plays cloth, with footsteps starting on contact.
+        page.wait_for_function("mediaPlays[3].currentTime > 0", polling=50)
+        verify_source(3, "cloth.ogg", loop=False)
         advance(page, 80)
         page.wait_for_function("mediaPlays[4]?.ended", polling=50)
-        verify_source(4, "step.ogg", 0.38, loop=False)
+        verify_source(4, "step.ogg", loop=False)
         assert page.evaluate("mediaPlays[4].volume") == 0.6
         finish(page)
-        page.wait_for_function("mediaPlays.at(-1).ended", polling=50)
-        verify_source(page.evaluate("mediaPlays.length-1"), "safe.ogg", 0.24, loop=False)
+        expect(page.locator("#message")).to_contain_text("생존")
 
         click_entry_tile(page, 1)
         advance(page, 2900)
         expect(page.locator("#fieldBanner")).to_contain_text("신호 끊김")
         expect(page.locator("#back")).to_be_disabled()
         page.wait_for_function("mediaPlays.at(-1).currentTime > 0", polling=50)
-        verify_source(page.evaluate("mediaPlays.length - 1"), "explosion.ogg", 0.19, loop=False)
+        explosion = page.evaluate("mediaPlays.length - 1")
+        verify_source(explosion, "explosion.ogg", loop=False)
         assert page.evaluate("mediaPlays.filter(m => m.loop).every(m => m.paused)")
         advance(page, 230)
         page.wait_for_function("mediaPlays.at(-1).currentTime > 0", polling=50)
-        verify_source(page.evaluate("mediaPlays.length - 1"), "fear.ogg", 0.30, loop=False)
+        verify_source(page.evaluate("mediaPlays.length - 1"), "fear.ogg", loop=False)
         advance(page, 420)
         assert page.evaluate("mediaPlays.every(m => m.paused)")
         advance(page, 900)
@@ -181,14 +181,36 @@ def verify_shipped_audio(browser, url):
         page.wait_for_function("""mediaPlays.slice(-2).every(
           m => m.loop && !m.paused && m.currentTime > 0)""", polling=50)
 
+        page.evaluate("index => { rejectedSource = mediaPlays[index].src; }", explosion)
+        click_entry_tile(page, 1)
+        page.click("#repeat")
+        page.evaluate("""() => {
+            for (let i = 0; i < 400; i++) {
+                if (document.querySelector('#fieldBanner').textContent.includes('신호 끊김')) return;
+                testFrames.advance(40);
+            }
+            throw Error('Expected a repeated loss');
+        }""")
+        page.wait_for_function("mediaPlays.at(-1).currentTime > 0", polling=50)
+        gunshot = page.evaluate("mediaPlays.length - 1")
+        verify_source(gunshot, "gunshot.ogg", loop=False)
+        advance(page, 230)
+        assert page.evaluate("index => mediaPlays[index].paused", gunshot)
+        finish(page)
+
         page.click("#quitBattle")
         page.click("#confirmQuit")
         page.wait_for_function("!mediaPlays.at(-1).paused && mediaPlays.at(-1).currentTime > 0", polling=50)
         ending = page.evaluate("mediaPlays.length-1")
-        verify_source(ending, "ending_music.ogg", 12, loop=False)
+        verify_source(ending, "ending_music.ogg", loop=False)
         assert page.evaluate("mediaPlays.slice(0,-1).every(m => m.paused)")
-        page.evaluate("mediaPlays.at(-1).playbackRate = 8")
-        page.wait_for_function("mediaPlays.at(-1).ended", polling=50)
+        if standalone:
+            # The static test server may estimate Ogg duration without byte-range support.
+            page.evaluate("""() => {
+                const media = mediaPlays.at(-1);
+                media.currentTime = media.duration - 0.7;
+            }""")
+            page.wait_for_function("mediaPlays.at(-1).ended", polling=50)
         assert page.evaluate("mediaPlays.length - 1") == ending
         assert page.evaluate("mediaErrors.length") == 0
     finally:

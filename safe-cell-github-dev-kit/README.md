@@ -18,7 +18,7 @@
 
 `src/maps/southern-border.js`의 `layout`이 남부 국경의 원본이다. 위에서 아래로 북쪽에서 남쪽까지 5행을 작성하고 각 행에 5칸을 넣는다. 후속 전장은 `src/maps.js`에서 각각의 `width`, `height`, `layout`을 정의한다. `.`은 안전 칸, `#`은 위험 칸이다. 마지막 행의 안전 칸에서 첫 행의 안전 칸까지 상하좌우로 이어지는 경로가 필요하다. 전장을 열 때 엔진이 규격과 경로를 검사한다. 배치를 바꾸면 브라우저 회귀 테스트의 플레이 경로도 확인한다.
 
-세 전장은 전체 배경에 별도 격자를 그린다. 첫 전장의 좌표는 `assets/rework/manifest.json`, 산악지대와 수도의 좌표는 `assets/rework/scenes-extension.json`에 있다. 캠페인 시작 클릭으로 자체 합성 음원이 재생된다. 음량 설정에서는 재생 진단과 로컬 Ogg 9종 교체를 지원한다. [오디오 가이드](docs/AUDIO_GUIDE.md)
+세 전장은 전체 배경에 별도 격자를 그린다. 첫 전장의 좌표는 `assets/rework/manifest.json`, 산악지대와 수도의 좌표는 `assets/rework/scenes-extension.json`에 있다. 캠페인을 시작하면 제작자가 업로드한 내장 음원 9개가 별도 파일 선택 없이 재생된다. 음량 설정에서는 재생 진단과 로컬 Ogg 9종 교체를 지원한다. [오디오 가이드](docs/AUDIO_GUIDE.md)
 
 ## 검증 및 단일 파일판 빌드
 
