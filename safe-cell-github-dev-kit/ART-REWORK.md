@@ -1,0 +1,21 @@
+# ART-REWORK (first-field visual slice)
+
+This pack replaces the mixed ART-01/ART-V03 character drawing and the stretched side-image composition in the FIRST field. It does not change campaign rules, roster continuity, movement speeds, map layouts, audio, or the regional campaign map. Work on the existing ASSET-03 PR #8 branch, or the asset-upload branch targeting it. Do not merge before creator review.
+
+## Files
+- `assets/rework/backgrounds/01_border.png`: original generated 1536x1024 scene with no grid, UI or people. Render the entire image once at its native aspect ratio; do not separately stretch horizon/left/right crops. No legacy ground overlay over this scene.
+- `assets/rework/characters/{prisoner,escort}_{idle,walk}_{north,south,east,west}.png`: 8 idle images (64x96 RGBA), 8 horizontal walk strips (384x96 RGBA; six distinct 64x96 frames). Pivot (32,90) is the common ground anchor. All poses are extracted from one generated character sheet and normalized. Front/back gait has additional programmatic alternating leg reach; source anatomy and hand placement are approximate. These are prototype sprites requiring actual visual acceptance, not hand-animated production art.
+- `assets/rework/manifest.json`: background dimensions, proposed normalized board corners, and sprite metadata.
+
+## Renderer requirements
+- The 5x5 grid must use the SAME normalized projection for drawing, hover, hit testing, actor foot positions, and effects. Corners are NW (0.30,0.30), NE (0.70,0.30), SE (0.80,0.77), SW (0.20,0.77). Bilinear interpolation (linear row spacing, trapezoidal widening) is sufficient. Fit scene and overlay in a shared coordinate space; no aspect-ratio distortion. Keep existing character display size approximately unchanged. North goal is the visible opening in the broken wall. Use a restrained UI marker outside the playable cells; no new game rules. South assembly area is below the grid; place queue and escort within the visible foreground with foot anchors and ground-contact shadows. No image baked grid. Other two stages retain their existing backgrounds until the first-field review passes.
+- Use the new character set for every stage, every direction, waiting line, active actors and any portrait/closeup still present. Use one character catalog; no legacy walk/idle mixing. Direction uses actual independent velocity/last heading per actor, including the escort's return; zero velocity keeps last heading. Prefer a frame clock proportional to actual movement distance and a stable cadence; show all six frames at reasonable cadence during the 0.65s/tile return. The 2.5s/tile forward motion, 0.7s pause and 0.2s turn remain unchanged. No translation of static idle sprites during walking. Ensure stop/turn/return transition starts at exact previous foot position, no snapping, and no vertically floating sprite. The right-side redundant live preview can be removed in favor of the single main scene; retain status/log and all controls.
+- First field background should be the main rendering layer, with tile-state overlay and actors above it. Existing hidden hazard state must remain invisible. Keep map and all game logic unchanged.
+
+## Acceptance
+1. Same actor appearance in idle and walk; four-direction gait for both roles, including returning escort. Capture a short actual browser recording or multiple frames of a turn and return, not just a static screenshot.
+2. First field screenshot with complete background, grid occupying central passage and north exit visually identifiable. No stretched edge crops, second horizon or redundant panorama panel. Validate at ordinary desktop viewport and resizing.
+3. Keep stage 2/3 playable, roster/three-stage campaign/endings unchanged. All tests pass, rebuild standalone.html and update asset provenance. Test actual HTML in Chromium; do not weaken tests. No auto merge until creator approves.
+
+## Provenance
+Background and character source sheet were generated with ChatGPT ImageGen for this project. Extraction, alpha masks, frame normalization and front/back leg-reach edits were performed with Python/Pillow/NumPy/SciPy. No external audio included. Static mockups are not production backgrounds. The asset package is not an integrated game build.

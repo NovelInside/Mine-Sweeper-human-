@@ -1,0 +1,51 @@
+{
+  "status": "prototype, visual QA pending",
+  "background": {
+    "file": "backgrounds/01_border.png",
+    "width": 1536,
+    "height": 1024,
+    "grid_quad": [
+      [
+        0.3,
+        0.3
+      ],
+      [
+        0.7,
+        0.3
+      ],
+      [
+        0.8,
+        0.77
+      ],
+      [
+        0.2,
+        0.77
+      ]
+    ],
+    "order": [
+      "NW",
+      "NE",
+      "SE",
+      "SW"
+    ],
+    "assembly_y": 0.86
+  },
+  "characters": {
+    "frame": [
+      64,
+      96
+    ],
+    "pivot": [
+      32,
+      90
+    ],
+    "walk_frames": 6,
+    "directions": [
+      "north",
+      "south",
+      "west",
+      "east"
+    ],
+    "path": "characters/{role}_{idle|walk}_{direction}.png"
+  }
+}
