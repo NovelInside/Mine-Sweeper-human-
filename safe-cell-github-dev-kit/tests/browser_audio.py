@@ -1,9 +1,17 @@
-"""Exercise replaceable file-backed channels with an in-memory silent WAV fixture."""
+"""Exercise replaceable channels and the shipped Ogg assets in Chromium."""
 import io
 import wave
 
 from playwright.sync_api import expect
 
+from game_frames import advance, finish, install
+
+
+def click_entry_tile(page, column):
+    box = page.locator("#field").bounding_box()
+    x = 500 + (column + 0.5 - 6) * 61 * (0.76 + 9.5 * 0.025)
+    page.mouse.click(box["x"] + x * box["width"] / 1000,
+                     box["y"] + (93 + 9.5 * 49) * box["height"] / 720)
 
 
 def verify_file_playback(browser, url):
@@ -22,6 +30,12 @@ def verify_file_playback(browser, url):
             }"""))
         page.route("**/assets/audio/*.wav", lambda route: route.fulfill(content_type="audio/wav", body=fixture))
         page.add_init_script("""window.mediaPlays = [];
+          window.synthStarts = 0;
+          const start = OscillatorNode.prototype.start;
+          OscillatorNode.prototype.start = function (...args) {
+            synthStarts++;
+            return start.apply(this, args);
+          };
           const play = HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play = function() {
             mediaPlays.push(this);
@@ -41,11 +55,104 @@ def verify_file_playback(browser, url):
         page.wait_for_function("mediaPlays.length === 3 && !mediaPlays[2].paused", polling=50)
         assert page.evaluate("mediaPlays.map(m => m.paused)") == [True, False, False]
 
-        box = page.locator("#field").bounding_box()
-        x = 500 + (4.5 - 6) * 61 * (0.76 + 9.5 * 0.025)
-        page.mouse.click(box["x"] + x * box["width"] / 1000, box["y"] + (93 + 9.5 * 49) * box["height"] / 720)
+        click_entry_tile(page, 4)
         assert page.evaluate("mediaPlays.at(-1).src.endsWith('/step.wav') && !mediaPlays.at(-1).loop && mediaPlays.at(-1).volume === 0.6")
         expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김", timeout=15000)
         assert page.evaluate("mediaPlays.every(m => m.paused)")
+        expect(page.locator("#back")).to_be_enabled(timeout=15000)
+        click_entry_tile(page, 5)
+        page.wait_for_function("synthStarts === 2", polling=50)
+    finally:
+        page.context.close()
+
+
+def verify_shipped_audio(browser, url):
+    page = browser.new_page()
+    try:
+        page.add_init_script("""window.mediaPlays = [];
+          window.mediaErrors = [];
+          const play = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function() {
+            const index = mediaPlays.push(this) - 1;
+            this.addEventListener('error', () => mediaErrors.push(index));
+            return play.call(this);
+          };
+        """)
+        install(page)
+        page.goto(url)
+        standalone = url.endswith("/standalone.html")
+        if standalone:
+            page.context.set_offline(True)
+
+        def verify_loops(first, names, durations, levels):
+            page.wait_for_function("""first => mediaPlays.length >= first + 2 &&
+                mediaPlays.slice(first, first + 2).every(m => !m.paused && m.currentTime > 0)""", arg=first, polling=50)
+            assert page.evaluate("first => mediaPlays.slice(first, first + 2).map(m => m.volume)", first) == levels
+            for offset, (name, duration) in enumerate(zip(names, durations)):
+                verify_source(first + offset, name, duration, loop=True)
+            # Speed up native playback to observe a wrap even on servers without Range support.
+            page.evaluate("""first => mediaPlays.slice(first, first + 2).forEach(m => {
+                let previous = m.currentTime;
+                m.addEventListener('timeupdate', () => {
+                    if (previous - m.currentTime > 1) {
+                        m.dataset.looped = 'true';
+                        m.playbackRate = 1;
+                    }
+                    previous = m.currentTime;
+                });
+                m.playbackRate = 8;
+            })""", first)
+            page.wait_for_function("""first => mediaPlays.slice(first, first + 2).every(
+                m => m.dataset.looped === 'true' && !m.paused && m.currentTime > 0)""", arg=first, polling=50)
+
+        def verify_source(index, name, duration, loop):
+            source, actual_duration, actual_loop = page.evaluate("""index => {
+                const m = mediaPlays[index];
+                const source = m.src.startsWith('data:') ? m.src.split(',')[0] : new URL(m.src).pathname;
+                return [source, m.duration, m.loop];
+            }""", index)
+            if standalone:
+                assert source == "data:audio/ogg;base64", source
+            else:
+                assert source.endswith("/assets/audio/" + name), source
+            # Chromium may estimate Ogg durations when HTTP range reads are unavailable.
+            assert actual_duration > 0, (name, actual_duration)
+            if standalone:
+                assert abs(actual_duration - duration) < 0.01, (name, actual_duration)
+            assert actual_loop == loop, name
+
+        assert page.evaluate("mediaPlays.length") == 0
+        page.click("summary")
+        for channel, level in [("music", 20), ("ambience", 40), ("sfx", 60)]:
+            page.locator("#" + channel).evaluate("(s,v) => {s.value=v; s.dispatchEvent(new Event('input'));}", level)
+        page.click("summary")
+        page.click("#audio")
+        verify_loops(0, ("world_music.ogg", "world_wind.ogg"), (48, 24), [0.2, 0.4])
+        verify_source(2, "safe.ogg", 0.24, loop=False)
+        page.click(".stage:enabled")
+        verify_loops(3, ("field_music.ogg", "field_wind.ogg"), (36, 30), [0.2, 0.4])
+        assert page.evaluate("mediaPlays.slice(0, 2).every(m => m.paused)")
+
+        click_entry_tile(page, 5)
+        for index, name, duration in [(5, "step.ogg", 0.38), (6, "safe.ogg", 0.24)]:
+            page.wait_for_function("i => mediaPlays[i]?.ended", arg=index, polling=50)
+            verify_source(index, name, duration, loop=False)
+            assert page.evaluate("i => mediaPlays[i].volume", index) == 0.6
+            if index == 5:
+                finish(page)
+
+        click_entry_tile(page, 4)
+        advance(page, 3200)
+        expect(page.locator("#cameraLabel")).to_contain_text("신호 끊김")
+        expect(page.locator("#back")).to_be_disabled()
+        assert page.evaluate("mediaPlays.every(m => m.paused)")
+        advance(page, 2100)
+        expect(page.locator("#back")).to_be_disabled()
+        assert page.evaluate("mediaPlays.every(m => m.paused)")
+        finish(page)
+        page.wait_for_function("""mediaPlays.length === 10 &&
+            mediaPlays.slice(-2).every(m => m.loop && !m.paused && m.currentTime > 0)""", polling=50)
+        page.click("#audio")
+        assert page.evaluate("mediaPlays.every(m => m.paused) && mediaErrors.length === 0")
     finally:
         page.context.close()

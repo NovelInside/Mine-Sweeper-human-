@@ -1,6 +1,6 @@
-// Paths are relative to assets/audio/. Empty slots are silent; step/safe use the existing synth.
+// Paths relative to assets/audio/. Original procedural audio draft, AUD-02.
 export const tracks = {
-  world: { music: null, ambience: null },
-  field: { music: null, ambience: null },
-  effects: { step: null, safe: null },
+  world: { music: 'world_music.ogg', ambience: 'world_wind.ogg' },
+  field: { music: 'field_music.ogg', ambience: 'field_wind.ogg' },
+  effects: { step: 'step.ogg', safe: 'safe.ogg' },
 };

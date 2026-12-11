@@ -2,7 +2,7 @@
 import argparse
 import shutil
 from pathlib import Path
-from browser_audio import verify_file_playback
+from browser_audio import verify_file_playback, verify_shipped_audio
 from game_frames import advance, finish, install
 from playwright.sync_api import expect, sync_playwright
 
@@ -56,7 +56,7 @@ def play(page, url, captures):
     find("summary").click()
     find("#audio").click()
     expect(find("#audio")).to_have_attribute("aria-pressed", "true")
-    assert page.evaluate("playedTones") == ["sine"]
+    assert page.evaluate("playedTones") == []
     for stage in range(5):
         if stage == 0:
             box = find("#worldCanvas").bounding_box()
@@ -87,7 +87,7 @@ def play(page, url, captures):
             expect(find("#back")).to_be_disabled()
             expect(find("#logCount")).to_have_text("4건")
             finish(page)
-            assert page.evaluate("playedTones") == ["sine", "sine"]
+            assert page.evaluate("playedTones") == []
             find("#audio").click()
             expect(find("#message")).to_contain_text("사망")
             find("#speed").click()
@@ -140,7 +140,7 @@ def play(page, url, captures):
         finish(page)
     expect(find("#modal h2")).to_have_text("작전 실패")
     expect(find("#modal .stat").last.locator("b")).to_have_text("0")
-    assert page.evaluate("playedTones") == ["sine", "sine"]
+    assert page.evaluate("playedTones") == []
     if standalone and url.endswith("/standalone.html"):
         assert requests == [url], requests
     # A second navigation checks persistence, including the restored mute button.
@@ -165,6 +165,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=shutil.which("chromium"))
         if args.url.endswith("/index.html"):
             verify_file_playback(browser, args.url)
+        verify_shipped_audio(browser, args.url)
         page = browser.new_page(viewport={"width": 1440, "height": 1100})
         play(page, args.url, args.captures)
         browser.close()
