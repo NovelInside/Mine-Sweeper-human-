@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { extname } from 'node:path';
-import { artCatalog } from '../src/art-catalog.js';
+import { artCatalog, artManifestPaths } from '../src/art-catalog.js';
 import { tracks } from '../assets/audio/tracks.js';
 
 const html = await readFile('index.html', 'utf8');
@@ -9,7 +9,7 @@ const css = await readFile('style.css', 'utf8');
 const license = await readFile('LICENSE', 'utf8');
 // The offline release carries only the PNGs referenced by playable art sets.
 const manifest = artCatalog(...await Promise.all(
-  ['manifest.json', 'v03/manifest.json', 'rework/manifest.json', 'rework/scenes-extension.json'].map(async path => JSON.parse(await readFile('assets/' + path, 'utf8'))),
+  artManifestPaths.map(async path => JSON.parse(await readFile('assets/' + path, 'utf8'))),
 ));
 for (const [role, path] of Object.entries(manifest.images)) {
   const png = await readFile(`assets/${path}`);

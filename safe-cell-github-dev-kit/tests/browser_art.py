@@ -74,8 +74,8 @@ def trace_art(page):
           } else if (sw === 64 && sh === 96) {
             if (!name) throw Error('A sprite outside the ART-REWORK catalog was drawn');
             const [role, action, direction] = name.split('_');
-            // The 0.76-scale waiting line in this scene is smaller than the active prisoner.
-            if (role === 'escort' || height > 80) {
+            // Waiting actors share the idle sheet. Ignore the two fixed queue scales.
+            if (role === 'escort' || (height !== sh * 0.76 && height !== sh * 0.40)) {
               poses[role] = { action, direction, frame: sx / 64, x: x + width / 2, y: y + height * 90 / 96 };
             }
           }

@@ -1,6 +1,7 @@
 name: Game tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main]
   push:
@@ -48,12 +49,54 @@ jobs:
       - name: Play the module and standalone games in Chromium
         shell: bash
         run: |
-          python -m http.server 8000 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" &
+          mkdir "$RUNNER_TEMP/pages-test"
+          node scripts/package-pages.js "$RUNNER_TEMP/pages-test/Mine-Sweeper-human-"
+          python -m http.server 8000 --bind 127.0.0.1 --directory "$RUNNER_TEMP/pages-test" &
           server_pid=$!
           trap 'kill "$server_pid"' EXIT
-          base_url=http://127.0.0.1:8000/safe-cell-github-dev-kit
+          base_url=http://127.0.0.1:8000/Mine-Sweeper-human-
           curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 "$base_url/index.html" -o /dev/null
           for entry in index.html standalone.html; do
             python tests/browser_smoke.py "$base_url/$entry"
             python tests/browser_art.py "$base_url/$entry"
           done
+      - name: Play the offline standalone directly from disk
+        run: python tests/browser_smoke.py "file://$RUNNER_TEMP/pages-test/Mine-Sweeper-human-/standalone.html"
+
+      - name: Upload the tested site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: ${{ runner.temp }}/pages-test/Mine-Sweeper-human-
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [unit, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Verify the live project URL and play the published campaign
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          curl --fail --retry 5 --retry-all-errors --silent --show-error "${SITE_URL%/}/" -o "$RUNNER_TEMP/live-index.html"
+          cmp index.html "$RUNNER_TEMP/live-index.html"
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          python tests/browser_smoke.py "${SITE_URL%/}/index.html"
