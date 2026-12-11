@@ -6,3 +6,129 @@ canvas.pixel-art{image-rendering:pixelated}
 
 .mixer{position:relative}.mixer summary{cursor:pointer;border:1px solid var(--line);border-radius:3px;padding:10px 12px;font-weight:600}.mixer fieldset{position:absolute;z-index:4;right:0;top:100%;width:210px;margin:4px 0;padding:12px 14px;background:var(--panel);color:var(--ink);border:1px solid #65715b}.mixer legend{background:var(--panel);font-size:12px}.mixer .channel{display:grid;grid-template-columns:1fr auto;gap:4px;margin:6px 0}.mixer input{grid-column:1/-1;width:100%;accent-color:var(--green)}.mixer output{color:var(--muted);font-variant-numeric:tabular-nums}
 @media(max-width:620px){header{height:auto;min-height:76px;flex-wrap:wrap;gap:6px;padding:8px 0}.header-right{flex-wrap:wrap}.mixer fieldset{right:auto;left:0}}
+
+/* Title, field briefing and campaign record. */
+.title-screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(570px, 76svh, 820px);
+  margin-top: 18px;
+  overflow: hidden;
+  background: #1a211b;
+  border: 1px solid var(--line);
+}
+.title-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+  z-index: -2;
+  cursor: auto;
+}
+.title-screen::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background:
+    linear-gradient(0deg, #141a14ea, #141a1400 49%),
+    linear-gradient(90deg, #151c17f5, #151c17bc 35%, #151c171e 74%);
+}
+.title-content {
+  color: #e3dbc5;
+  padding: clamp(26px, 6vw, 96px);
+}
+.title-content h1 {
+  margin: 0;
+  font-family: "Archivo Black", "Arial Black", "Arial", sans-serif;
+  font-size: clamp(3.1rem, 10vw, 10rem);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  line-height: .85;
+}
+.title-content h1 span { display: block; }
+.title-subtitle {
+  margin-top: 24px;
+  color: #cec4a7;
+  font: 600 clamp(.66rem, 1.2vw, .95rem) ui-monospace, monospace;
+  letter-spacing: .29em;
+}
+.title-quote {
+  margin-top: 28px;
+  font-size: clamp(.92rem, 1.7vw, 1.22rem);
+}
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.title-actions button:not(.quiet) {
+  border-color: #b3a580;
+  background: #c4b690;
+  color: #181e17;
+  font-weight: 700;
+}
+.title-actions button:not(.quiet):hover {
+  background: #dbceb0;
+}
+.title-actions .quiet {
+  border-color: #8e8b73;
+  background: #19211bd6;
+}
+.briefing {
+  min-height: clamp(460px, 66svh, 720px);
+  display: grid;
+  align-items: center;
+  margin-top: 18px;
+  background: linear-gradient(120deg, #263023, #1a211b 80%);
+  border: 1px solid var(--line);
+}
+.briefing-content {
+  max-width: 750px;
+  padding: clamp(25px, 7vw, 100px);
+}
+.briefing h1 {
+  font-size: clamp(1.8rem, 5vw, 3.5rem);
+  margin: 0 0 24px;
+}
+.briefing p { max-width: 38em; margin: 0 0 16px; color: #ccd0bb; line-height: 1.75; }
+.ending-brand {
+  margin: 0 0 10px;
+  color: #c8bba0;
+  font: 650 11px ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.memorial-title { font-size: 13px; margin: 18px 0 6px; color: #c8bba0; }
+.memorial ul { list-style: none; margin: 0; padding: 0; }
+.memorial li + li { margin-top: 3px; }
+.memorial p { font-size: inherit; color: inherit; margin: 0; }
+@media (max-width: 760px) {
+  .title-screen::before {
+    background: linear-gradient(0deg, #131914f5, #131914b2 65%, #1319142a);
+  }
+  .title-scene { object-position: 64% center; }
+}
+
+#titleHeading:focus, #introHeading:focus, #worldHeading:focus { outline: none; }
+.briefing { position: relative; isolation: isolate; overflow: hidden; }
+.briefing-scene {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 63%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 56%;
+  mask-image: linear-gradient(90deg, transparent, #000 65%);
+  opacity: .58;
+  cursor: auto;
+}
+@media (max-width: 760px) {
+  .briefing-scene { width: 100%; opacity: .19; }
+}

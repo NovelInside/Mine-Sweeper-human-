@@ -1,6 +1,7 @@
 const tileMs = 2500;
 const returnTileMs = 650;
 const lossHoldMs = 700;
+const hesitationMs = 650;
 const turnMs = 200;
 const escortLag = 0.95;
 const compass = ['north', 'east', 'south', 'west'];
@@ -118,7 +119,7 @@ function beginRoute(movement, destination, returning) {
 
 export function actorPoses(movement) {
   const positions = actorPositions(movement);
-  const leg = movement.route?.[movement.leg];
+  const leg = movement.phase === 'hesitation' ? null : movement.route?.[movement.leg];
   const directions = leg?.directions ?? restingDirections(movement);
   const moving = isWalking(movement) && !leg?.from;
   return Object.fromEntries(['prisoner', 'escort'].map(role => [role, {
@@ -158,6 +159,14 @@ export function advanceMovement(movement, now) {
   movement.lastFrame = now;
   movement.elapsed += dt;
   switch (movement.phase) {
+    case 'hesitation':
+      if (movement.elapsed >= hesitationMs) {
+        movement.phase = 'out';
+        advanceRoute(movement, movement.elapsed - hesitationMs);
+        movement.elapsed = 0;
+        return 'started';
+      }
+      break;
     case 'out':
       if (advanceRoute(movement, dt)) return 'arrived';
       break;

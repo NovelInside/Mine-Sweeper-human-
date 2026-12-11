@@ -1,4 +1,4 @@
-// SAFE CELL v0.2 — based on Ania Kubow's Minesweeper (MIT, 2020).
+// Mine Sweeper — based on Ania Kubow's Minesweeper (MIT, 2020).
 import { planMove, revealTile, toggleFlag } from './src/rules.js';
 import { createCampaign, openField, recordLoss, completeField } from './src/campaign.js';
 import { startMovement, advanceMovement, restingTrail } from './src/animation.js';
@@ -6,11 +6,14 @@ import { createRenderer } from './src/renderer.js';
 import { loadArt } from './src/field-art.js';
 import { createUI } from './src/ui.js';
 import { GameAudio } from './src/audio.js';
+import { maybeHesitate } from './src/narrative.js';
 
 const audio = new GameAudio();
 
-const scene = { campaign: null, field: null, animation: null, speed: 1, hover: -1 };
-let inBattle = false;
+const scene = {
+  view: 'title', campaign: null, field: null, animation: null, paused: false, speed: 1, hover: -1,
+};
+const titleCanvas = document.getElementById('titleScene');
 const renderer = createRenderer(
   ...['field', 'worldCanvas'].map((id) => document.getElementById(id)),
 );
@@ -18,16 +21,21 @@ let art;
 loadArt()
   .then((pack) => {
     art = pack;
-    if (inBattle) {
+    renderer.drawTitle(titleCanvas, art);
+    renderer.drawTitle(document.getElementById('briefingScene'), art, false);
+    if (scene.view === 'battle') {
       renderer.buildTerrain(scene.field, art);
       renderer.drawField(performance.now(), scene);
-    } else renderer.drawWorld(scene.campaign, art);
+    } else if (scene.view === 'world') renderer.drawWorld(scene.campaign, art);
   })
   .catch((error) =>
     console.warn('Regional artwork unavailable; using fallback graphics.', error),
   );
 const ui = createUI({
   enterStage,
+  startIntro,
+  openMap: showWorld,
+  pauseForQuit,
   stageAt: (point) => renderer.hitStage(point, art),
   tileAt: renderer.hitTile,
   click,
@@ -43,34 +51,47 @@ const ui = createUI({
     scene.speed = scene.speed === 4 ? 1 : scene.speed * 2;
     return scene.speed;
   },
-  canQuit: () => !scene.animation && !scene.campaign.ended,
+  canQuit: () => !scene.campaign.ended,
   isBusy: () => Boolean(scene.animation),
 });
 
 function reset() {
   Object.assign(scene, {
+    view: 'title',
     campaign: createCampaign(),
     field: null,
     animation: null,
+    paused: false,
     hover: -1,
   });
   ui.hideModal();
-  showWorld();
+  audio.setScene('world');
+  ui.showTitle();
+}
+
+function startIntro() {
+  scene.view = 'intro';
+  ui.showIntro();
+}
+
+function pauseForQuit(paused) {
+  scene.paused = paused;
+  if (scene.animation) scene.animation.lastFrame = performance.now();
 }
 
 function showWorld() {
   if (scene.animation) return;
-  inBattle = false;
+  scene.view = 'world';
   audio.setScene(scene.campaign.ended ? null : 'world');
   ui.showWorld(scene.campaign);
   renderer.drawWorld(scene.campaign, art);
 }
 
 function enterStage(index) {
-  if (scene.animation) return;
+  if (scene.view !== 'world') return;
   const field = openField(scene.campaign, index);
   if (!field) return;
-  inBattle = true;
+  scene.view = 'battle';
   audio.setScene('field');
   scene.field = field;
   scene.hover = -1;
@@ -94,11 +115,13 @@ function record(text, kind = '') {
 function endCampaign(reason) {
   audio.setScene(null);
   scene.campaign.ended = true;
+  scene.animation = null;
+  scene.paused = false;
   ui.ending(scene.campaign, reason);
 }
 
 function canCommand() {
-  return inBattle && scene.field && !scene.animation && !scene.campaign.ended && !scene.field.done;
+  return scene.view === 'battle' && scene.field && !scene.paused && !scene.animation && !scene.campaign.ended && !scene.field.done;
 }
 
 function addFlag(index) {
@@ -128,8 +151,15 @@ function dispatch(index) {
     String.fromCharCode(65 + (index % W)) +
     '-' +
     String(Math.floor(index / W) + 1).padStart(2, '0');
-  record(`${scene.campaign.queue[0].name}에게 이동을 명령했습니다. (${cell})`);
-  audio.playEffect('step');
+  const person = scene.animation.person;
+  if (maybeHesitate(scene.campaign, scene.field)) {
+    scene.animation.phase = 'hesitation';
+    audio.setScene(null);
+    record(`${person.name}에게 이동을 명령했습니다. (${cell}) 포로가 잠시 발을 떼지 못합니다.`);
+  } else {
+    record(`${person.name}에게 이동을 명령했습니다. (${cell})`);
+    audio.playEffect('step');
+  }
 }
 
 function arrive(movement) {
@@ -165,10 +195,15 @@ function finishMovement(movement) {
 }
 
 function tick(now) {
-  if (inBattle) {
+  if (scene.view === 'battle' && !scene.paused) {
     const movement = scene.animation;
     if (movement) {
       const event = advanceMovement(movement, now);
+      if (event === 'started') {
+        audio.setScene('field');
+        audio.playEffect('step');
+        refreshBattle();
+      }
       if (event === 'arrived') arrive(movement);
       if (event === 'finished') finishMovement(movement);
     }

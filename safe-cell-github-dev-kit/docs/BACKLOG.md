@@ -17,4 +17,5 @@ Status: ANIM-01 and AUD-01 implemented. The six AUD-02 tracks are integrated and
 | CAMP-01 | Integrate the creator-provided regional map image | Show the land corridor and border between the two fictional countries. Verify stage markers and navigation | GAME-02, SLICE-01 |
 | ASSET-03 | Integrate ART-V03 in the three-stage campaign | Operation map and three field captures, four directional poses, north walk cycle, timed escort return and ground effects. Creator play review pending | CAMP-01, GAME-02, ART-02 |
 | ART-REWORK | First-field full scene and unified character sprites | Verify aligned 5×5 grid, four six-frame walks for both roles, and timed escort return. First-field review precedes later background replacements | ASSET-03 |
-| QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | ART-REWORK |
+| NARRATIVE-01 | Mine Sweeper title, short briefing, rare hesitation and three campaign endings | Check title return, optional interruption, roster counts and memorial in both builds. Creator play review pending | ART-REWORK, GAME-02 |
+| QA-01 | Release testing and documentation | Test actual public Pages URL, desktop compatibility, credits, product description, actual development record | NARRATIVE-01 |

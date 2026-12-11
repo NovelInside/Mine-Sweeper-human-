@@ -1,9 +1,13 @@
-# 안전한 칸 | SAFE CELL
+# Mine Sweeper
 
-오픈소스 지뢰찾기를 변형한 가상의 반전 캠페인 게임. 현재는 v0.2 프로토타입이며 개발용 기획과 AI 작업 지침을 포함한다.
+**A CAMPAIGN OF SILENCE**
+
+오픈소스 지뢰찾기를 변형한 가상의 반전 캠페인 게임이다.
+
+> 누군가의 한 걸음이 다른 누군가에게는 길이 된다.
 
 ## 실행
-이 디렉터리에서 `python -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`을 연다. GitHub Pages에서도 같은 상대 경로로 모듈을 읽는다. 오프라인으로 플레이하려면 `standalone.html`을 연다.
+이 디렉터리에서 `python -m http.server 8000`을 실행하고 브라우저로 `http://localhost:8000/`을 연다. GitHub Pages에서도 같은 상대 경로로 모듈을 읽는다. 오프라인으로 플레이하려면 `standalone.html`을 연다. 타이틀에서 **캠페인 시작**을 누르고 도입부를 읽은 뒤 작전 지도로 이동한다.
 
 게임 진입점은 `app.js`다. 보드 규칙은 `src/rules.js`, 캠페인 진행은 `src/campaign.js`, 전장 설정과 지도 좌표는 `src/maps.js`에서 수정한다. 화면과 입력은 `src/renderer.js`와 `src/ui.js`, 이동 시간과 효과음은 `src/animation.js`와 `src/audio.js`에서 관리한다.
 
@@ -28,8 +32,8 @@
 - [작업 목록](docs/BACKLOG.md)
 - [작업 요청 양식](docs/PROMPT_TEMPLATE.md)
 - [에셋 출처](docs/ASSET_REGISTER.md)
-- [제품설명서 (v0.2)](제품설명서.md)
-- [개발 기록 (v0.2)](개발과정.md)
+- [제품설명서](제품설명서.md)
+- [개발 기록](개발과정.md)
 
 원작: https://github.com/kubowania/minesweeper (Ania Kubow, MIT). 원본은 `upstream/`, 라이선스는 `LICENSE`에 보존한다.
 

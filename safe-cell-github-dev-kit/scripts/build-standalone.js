@@ -42,7 +42,7 @@ const bundle = await build({
   write: false,
   charset: 'utf8',
   banner: {
-    js: `/*! SAFE CELL — adapted from https://github.com/kubowania/minesweeper
+    js: `/*! Mine Sweeper — adapted from https://github.com/kubowania/minesweeper
 ${license.trim()}
 */`,
   },
